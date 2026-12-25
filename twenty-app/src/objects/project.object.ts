@@ -28,7 +28,7 @@ export default defineObject({
       description: 'Area or neighbourhood',
       icon: 'IconMapPin',
     },
-    { universalIdentifier: F.address, type: FieldType.ADDRESS, name: 'address', label: 'Address', icon: 'IconMap2' },
+    { universalIdentifier: F.address, type: FieldType.ADDRESS, name: 'siteAddress', label: 'Address', icon: 'IconMap2' },
     {
       universalIdentifier: F.status,
       type: FieldType.SELECT,
