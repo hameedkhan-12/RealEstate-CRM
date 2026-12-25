@@ -153,9 +153,13 @@ Site Visit where Assigned agent = me (`RESTRICT_AGENTS_TO_OWN_RECORDS` in
 
 Tested on the local instance (2.75.0) with two test users:
 - **Reads are enforced.** The agent sees only its own opportunities and site visits.
-- **Writes were not enforced for an agent signed in through the CLI**
-  (`twenty auth login`): the agent could edit other people's records and units.
-  Check this in the normal UI before relying on it.
+- **Writes are enforced in the normal UI.** The agent cannot edit or delete
+  units.
+- **Writes were NOT enforced for an agent signed in through the CLI**
+  (`twenty auth login`, an app login on the user's behalf). The agent could
+  edit other people's opportunities and edit or delete units. Don't rely on
+  user-delegated app logins for permissions, for example in the BFF: enforce
+  writes there yourself or use an API key with a restricted role.
 - Role changes can take a moment to apply.
 
 ## Kanban columns
