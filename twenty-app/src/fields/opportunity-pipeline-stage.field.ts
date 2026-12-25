@@ -14,5 +14,6 @@ export default defineField({
   label: 'Pipeline stage',
   icon: 'IconProgress',
   defaultValue: quoted('NEW_LEAD'),
+  isNullable: false,
   options: selectOptions(PIPELINE_STAGE),
 });

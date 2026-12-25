@@ -62,6 +62,7 @@ export default defineObject({
       label: 'Status',
       icon: 'IconProgress',
       defaultValue: quoted('AVAILABLE'),
+      isNullable: false,
       options: selectOptions(UNIT_STATUS),
     },
     {
