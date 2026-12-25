@@ -149,9 +149,14 @@ again instead of restoring.
 
 Sales Agent declares row-level rules: Opportunity where Owner = me, and
 Site Visit where Assigned agent = me (`RESTRICT_AGENTS_TO_OWN_RECORDS` in
-`src/roles/sales-agent.role.ts`). Twenty enforces row-level rules only with a
-valid **Enterprise** licence and the RLS entitlement (Organization plan or
-above). See the PR for the result on our instance.
+`src/roles/sales-agent.role.ts`).
+
+Tested on the local instance (2.75.0) with two test users:
+- **Reads are enforced.** The agent sees only its own opportunities and site visits.
+- **Writes were not enforced for an agent signed in through the CLI**
+  (`twenty auth login`): the agent could edit other people's records and units.
+  Check this in the normal UI before relying on it.
+- Role changes can take a moment to apply.
 
 ## Kanban columns
 
