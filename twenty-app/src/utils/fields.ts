@@ -90,6 +90,7 @@ export const oneToMany = (end: RelationEnd) => ({
 export const inline = <T extends { objectUniversalIdentifier: string }>(
   field: T,
 ): Omit<T, 'objectUniversalIdentifier'> => {
+  // oxlint-disable-next-line no-unused-vars
   const { objectUniversalIdentifier: _ignored, ...rest } = field;
   return rest;
 };
