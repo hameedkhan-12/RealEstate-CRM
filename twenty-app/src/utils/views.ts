@@ -37,3 +37,17 @@ export const viewFields = (
     }
     return { universalIdentifier, fieldMetadataUniversalIdentifier, position, isVisible, size };
   });
+
+// Kanban columns in option order, all visible. `ids` maps each option value
+// to the column's stable universal identifier.
+export const kanbanGroups = (
+  ids: Readonly<Record<string, string>>,
+  options: readonly (readonly [value: string, ...unknown[]])[],
+) =>
+  options.map(([fieldValue], position) => {
+    const universalIdentifier = ids[fieldValue];
+    if (!universalIdentifier) {
+      throw new Error(`No kanban column id for "${fieldValue}" in src/constants/ids.ts`);
+    }
+    return { universalIdentifier, fieldValue, position, isVisible: true };
+  });

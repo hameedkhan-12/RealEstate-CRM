@@ -299,3 +299,25 @@ export const ROLES = {
     role: '9aef4476-cb97-4867-b58a-192d19a01ee0'
   }
 } as const;
+
+// Kanban columns, one per select option (keyed by option value). Appended
+// after the first deploy: Twenty does not create view groups for manifest views.
+export const VIEW_GROUPS = {
+  pipelineBoard: {
+    NEW_LEAD: '8e27287b-ff5f-43d6-9dd1-fc718c23e32c',
+    CONTACTED: 'b32acaf7-5ffb-46e5-a354-f526c7f16385',
+    QUALIFIED: 'bb925f18-2694-4ca3-b5fd-7fd76dcb0fdb',
+    SITE_VISIT_SCHEDULED: 'de90039d-a8b8-40b8-9f12-35cf9fe6d0f2',
+    SITE_VISIT_DONE: 'c77d11ec-89b0-403c-b717-5277bc57a5ed',
+    NEGOTIATION: '50fbc166-192a-41d5-a7d6-693e4ee8b238',
+    BOOKED: 'b45fcbe1-1692-419b-b937-2b1059ecaafd',
+    LOST: '6b45402e-eeeb-4b07-b332-8b01b837c85d'
+  },
+  inventoryBoard: {
+    AVAILABLE: '4f6f6be9-13d0-4ed6-8192-495918277d64',
+    HELD: 'aa232181-7581-4dd8-b77d-45c5c59fdc58',
+    BOOKED: '6e453b54-e75b-443f-acff-18ab130b4394',
+    SOLD: 'cd11532a-f22d-4389-ac2d-e4ce7898690b',
+    BLOCKED: '331b5dfd-962b-475b-9972-8f7cd0544b10'
+  }
+} as const;
