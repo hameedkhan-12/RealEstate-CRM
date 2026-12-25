@@ -40,9 +40,12 @@ services:
         condition: service_healthy
     healthcheck:
       test: curl --fail http://localhost:3000/healthz
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 20
+      retries: 30
+      # First boot runs database migrations and can take several minutes on a
+      # slow disk. Failures during start_period do not count against retries.
+      start_period: 180s
     restart: unless-stopped
 
   worker:
