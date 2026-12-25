@@ -3,7 +3,7 @@ import {
   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
 
-import { APPLICATION_UNIVERSAL_IDENTIFIER } from 'src/constants/ids';
+import { WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER } from 'src/constants/workspace';
 
 export const STD = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
 export const OPPORTUNITY_OBJECT = STD.opportunity.universalIdentifier;
@@ -12,7 +12,7 @@ export const OPPORTUNITY_OBJECT = STD.opportunity.universalIdentifier;
 // is derived deterministically from the app, the object and the field name.
 export const customNameField = (objectUniversalIdentifier: string) =>
   getFieldUniversalIdentifier({
-    applicationUniversalIdentifier: APPLICATION_UNIVERSAL_IDENTIFIER,
+    applicationUniversalIdentifier: WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,
     objectUniversalIdentifier,
     name: 'name',
   });

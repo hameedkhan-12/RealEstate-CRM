@@ -41,3 +41,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 *.d.ts
+
+# workspace-specific link (yarn link-workspace)
+src/constants/workspace.local.json

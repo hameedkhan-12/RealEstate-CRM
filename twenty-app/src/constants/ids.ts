@@ -5,11 +5,8 @@
 // entity and orphans (or deletes) the old one together with its data.
 // To add an entity, append a new key with a freshly generated UUID v4.
 
-export const APP_DISPLAY_NAME = 'Real Estate CRM';
-export const APP_DESCRIPTION =
-  'Real estate sales: projects, towers, units, site visits, bookings, pipeline views and sales roles.';
-export const APPLICATION_UNIVERSAL_IDENTIFIER = '84edcdce-ffbf-4394-b957-7c0443601c53';
-export const DEFAULT_ROLE_UNIVERSAL_IDENTIFIER = 'e37136bc-3ead-4c86-a831-dc3f5ddeb0a2';
+// Workspace-specific IDs (the Custom application and its role) are NOT here:
+// see src/constants/workspace.ts.
 
 export const PROJECT = {
   object: '0982d115-0171-4cd3-9d89-3ee16c7a8408',

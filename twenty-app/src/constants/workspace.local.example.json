@@ -1,0 +1,8 @@
+{
+  "$comment": "Template only. Run `yarn link-workspace` to generate workspace.local.json (git-ignored).",
+  "workspaceDisplayName": "",
+  "workspaceId": "",
+  "apiUrl": "",
+  "customApplicationUniversalIdentifier": "",
+  "customApplicationRoleUniversalIdentifier": ""
+}
