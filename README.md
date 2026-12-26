@@ -16,6 +16,31 @@ An owned CRM for our real estate sales team, built on top of [Twenty](https://gi
 
 Hosting is intentionally undecided. Everything in `infra/local` is plain Docker Compose and runs on any VPS or cloud. A `deploy/` folder will be added once a host is chosen.
 
+## Git branches
+
+**Current work is in `feat/site-visits`.** It is not in `main` yet.
+
+| Branch | What it is | Use it? |
+|---|---|---|
+| `main` | Finished, merged work: local setup and the Twenty data model | Start new branches here, once the current work is merged |
+| `feat/site-visits` | The sales app: units, holds, bookings, leads, site visits | **Yes, continue here** |
+| `feat/safe-unit-booking` | An earlier part of the sales app | No, `feat/site-visits` includes all of it |
+| `feat/real-estate-model` | Twenty data model | No, merged into `main` |
+| `feat/initial-scaffold` | First local setup | No, merged except for one small startup fix (`71560e3`) |
+
+Continue on another PC, in the project folder:
+
+```bash
+git status                    # commit any changes listed here first
+git fetch
+git switch feat/site-visits
+git pull
+```
+
+Then follow [docs/HANDOFF.md](docs/HANDOFF.md). Before leaving a PC, commit and `git push`.
+
+When everything in the handoff is tested, open a pull request from `feat/site-visits` to `main` and merge it. Then update this section.
+
 ## How the pieces fit
 
 See [docs/architecture.md](docs/architecture.md).
