@@ -6,19 +6,24 @@ mobile app, so there is one address to open.
 
 ## First run
 
-Back up the Twenty database first (see `twenty-app/README.md`, Rollback).
+In PowerShell, from `infra\local`, with Twenty running:
 
-1. **Deploy `twenty-app`** (`twenty app plan`, then `twenty app apply`). This adds
-   the **BFF Service** role and makes bookings read-only for people in Twenty.
-2. **Create the API key** in Twenty: Settings → API keys, role **BFF Service**.
-3. **Add it** to `infra/local/.env`: `TWENTY_API_KEY=...`
-4. **Start** from `infra/local`:
-   `docker compose --profile app up -d --build`
-5. **Open** <http://localhost:4000>, or `http://<this PC's IP>:4000` on a phone on
-   the same Wi-Fi. Sign in with a Twenty account that has the Sales Agent, Sales
-   Manager or Admin role.
+1. **Back up:** `.\sales-app.ps1 backup`
+2. **Deploy `twenty-app`** in WSL, the usual way: `twenty app plan`, then
+   `twenty app apply`. This adds the **BFF Service** role and makes bookings
+   read-only for people in Twenty. Stop if the plan deletes anything.
+3. **Create the API key** in Twenty: Settings → API keys, role **BFF Service**.
+4. **Start:** `.\sales-app.ps1 start`. It asks for the key, checks its
+   permissions, starts the app and shows the address for phones.
 
-If it doesn't start: `docker compose logs bff`.
+Sign in with a Twenty account that has the Sales Agent, Sales Manager or Admin
+role. After changing code or updating, run `start` again.
+
+If something fails: `docker compose --profile app logs bff`. To undo the
+deployment: `.\sales-app.ps1 restore -File backups\<file>`.
+
+If Windows blocks the script, start it with
+`powershell -ExecutionPolicy Bypass -File .\sales-app.ps1 backup`.
 
 ## Booking rules
 

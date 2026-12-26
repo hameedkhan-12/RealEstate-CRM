@@ -117,24 +117,18 @@ all their data.
 
 ## Rollback
 
-Backups are plain `pg_dump` files in `infra/local/` (`*.sql`, git-ignored).
-Take one before every apply:
+Take a backup before every apply (PowerShell, in `infra\local`):
 
 ```powershell
-cd infra\local
-docker compose exec -T db pg_dump -U postgres -d default > backup-YYYYMMDD-HHMM-pre-apply.sql
+.\sales-app.ps1 backup                             # saved in backups\, git-ignored
+.\sales-app.ps1 restore -File backups\db-....dump  # replaces ALL Twenty data
 ```
 
-Restore. This replaces the whole database, including records created since the
-backup:
+Restoring loses every record created since the backup. It asks first and saves
+the current state too.
 
-```powershell
-cd infra\local
-docker compose stop server worker
-docker compose exec -T db psql -U postgres -c 'DROP DATABASE "default" WITH (FORCE);' -c 'CREATE DATABASE "default";'
-Get-Content .\backup-YYYYMMDD-HHMM-pre-apply.sql -Raw | docker compose exec -T db psql -U postgres -d default
-docker compose start server worker
-```
+Don't use `pg_dump ... > file.sql` in Windows PowerShell, as this file used to
+say: it damages Urdu and other non-English text in the backup.
 
 For a code-only mistake (a wrong label or view), fix the source and apply
 again instead of restoring.

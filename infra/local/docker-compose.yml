@@ -112,6 +112,11 @@ services:
         condition: service_healthy
       server:
         condition: service_healthy
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:4000/api/health
+      interval: 5s
+      timeout: 5s
+      retries: 20
     restart: unless-stopped
 
   # Holds and bookings. Separate from Twenty's database on purpose.

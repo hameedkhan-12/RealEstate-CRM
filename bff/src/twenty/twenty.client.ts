@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
 import type { Config } from '../config/config.js';
@@ -93,7 +95,9 @@ const toVisit = (n: Json): Visit => ({
 export class TwentyClient implements Twenty {
   private readonly origin: string;
 
-  constructor(private readonly config: Config) {
+  constructor(
+    private readonly config: Pick<Config, 'TWENTY_URL' | 'TWENTY_API_KEY'> & Partial<Pick<Config, 'TWENTY_PUBLIC_URL'>>,
+  ) {
     this.origin = (config.TWENTY_PUBLIC_URL ?? config.TWENTY_URL).replace(/\/+$/, '');
   }
 
@@ -253,6 +257,19 @@ export class TwentyClient implements Twenty {
 
   async updateVisit(id: string, { notes, ...rest }: VisitChanges): Promise<void> {
     await this.update('SiteVisit', id, { ...rest, ...(notes === undefined ? {} : { notes: { markdown: notes } }) });
+  }
+
+  // Used by check.ts. Tries to update a record that does not exist.
+  async mayUpdate(type: string): Promise<boolean> {
+    try {
+      await this.update(type, randomUUID(), {});
+      return true;
+    } catch (error) {
+      if (!(error instanceof TwentyError) || error.kind !== 'refused') throw error;
+      if (error.codes.includes('NOT_FOUND')) return true;
+      if (error.codes.includes('FORBIDDEN')) return false;
+      throw error;
+    }
   }
 
   private async all(plural: string, type: string, fields: string, filter: Json, orderBy: Json[]) {
