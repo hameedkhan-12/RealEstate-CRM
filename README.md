@@ -26,7 +26,7 @@ Hosting is intentionally undecided. Everything in `infra/local` is plain Docker 
 | `feat/site-visits` | The sales app: units, holds, bookings, leads, site visits | **Yes, continue here** |
 | `feat/safe-unit-booking` | An earlier part of the sales app | No, `feat/site-visits` includes all of it |
 | `feat/real-estate-model` | Twenty data model | No, merged into `main` |
-| `feat/initial-scaffold` | First local setup | No, merged except for one small startup fix (`71560e3`) |
+| `feat/initial-scaffold` | First local setup | No, merged; its last startup fix is in `feat/site-visits` |
 
 Continue on another PC, in the project folder:
 
