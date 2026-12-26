@@ -6,7 +6,7 @@ An owned CRM for our real estate sales team, built on top of [Twenty](https://gi
 
 ```
 .
-├─ twenty-app/      Twenty SDK app: custom objects, logic functions, front components   (next PR)
+├─ twenty-app/      Twenty configuration as code (workspace Custom application)
 ├─ bff/             Backend-for-frontend API for the sales app (NestJS)                 (later)
 ├─ mobile/          Mobile-first sales app (PWA or React Native)                        (later)
 ├─ domain-service/  Only if Twenty cannot do safe unit holds/bookings (decide in spike)

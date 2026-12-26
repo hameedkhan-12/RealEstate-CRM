@@ -19,6 +19,10 @@ x-twenty-env: &twenty-env
   ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is required - run the gen-secrets script}
   FALLBACK_ENCRYPTION_KEY: ${FALLBACK_ENCRYPTION_KEY:-}
   APP_SECRET: ${APP_SECRET:-}
+  # Workflow CODE steps and app logic functions. Unset = disabled (every code
+  # step fails). LOCAL runs them inside the server/worker containers; fine for
+  # local dev. Production should use LAMBDA or an isolated runner.
+  LOGIC_FUNCTION_TYPE: ${LOGIC_FUNCTION_TYPE:-LOCAL}
 
 services:
   server:
