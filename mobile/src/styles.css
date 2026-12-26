@@ -25,7 +25,7 @@ nav {
   position: fixed; inset: auto 0 0; display: flex; background: var(--surface);
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
-nav button { flex: 1; min-height: 56px; border-radius: 0; background: none; color: var(--muted); }
+nav button { flex: 1; padding: 0 4px; min-height: 56px; border-radius: 0; background: none; color: var(--muted); }
 nav button[aria-current] { color: var(--brand); box-shadow: inset 0 3px var(--brand); }
 
 button, .button {
@@ -40,10 +40,11 @@ button:disabled { opacity: .55; cursor: default; }
 .danger { background: var(--danger); color: var(--surface); }
 
 label { display: grid; gap: 4px; font-weight: 600; font-size: .92rem; }
-input, select {
+input, select, textarea {
   width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: var(--text); font: inherit; font-size: 1rem;
 }
+textarea { padding: 10px 12px; }
 small { font-weight: 400; color: var(--muted); }
 form { display: grid; gap: 14px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
@@ -59,6 +60,8 @@ form { display: grid; gap: 14px; }
 li.card { gap: 8px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .row strong { overflow-wrap: anywhere; }
+.notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+section { display: grid; gap: 10px; } section + section { margin-top: 24px; }
 .muted { color: var(--muted); font-size: .92rem; }
 p.row .button { flex: 1; }
 .late { color: var(--danger); font-size: .92rem; font-weight: 600; }
@@ -71,7 +74,7 @@ div.empty { display: grid; gap: 16px; justify-items: center; }
   flex: none; justify-self: start; padding: 2px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600;
   background: var(--line); color: var(--text);
 }
-.badge.available, .badge.confirmed { background: #cdeed6; color: #0c4a20; }
+.badge.available, .badge.confirmed, .badge.completed { background: #cdeed6; color: #0c4a20; }
 .badge.held, .badge.pending, .badge.warm { background: #fbe7b2; color: #573b00; }
 .badge.booked, .badge.hot { background: #ffd9c7; color: #6e2400; }
 

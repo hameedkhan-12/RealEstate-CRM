@@ -20,6 +20,8 @@ export const errors = {
     fail(409, 'HOLD_LIMIT', `You already have ${max} units on hold. Release one first.`),
   holdExpired: () => fail(409, 'HOLD_EXPIRED', 'This hold has expired. Hold the unit again.'),
   wrongState: (message: string) => fail(409, 'WRONG_STATE', message),
+  leadNotMoved: () =>
+    fail(502, 'LEAD_NOT_MOVED', "The visit was saved, but the lead's stage was not updated. Save again, or change the stage in Leads."),
   tooManyLogins: () =>
     fail(429, 'TOO_MANY_LOGINS', 'Too many failed sign-ins. Try again in 15 minutes.'),
   twentyDown: () =>

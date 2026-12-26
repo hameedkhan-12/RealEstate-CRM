@@ -10,7 +10,8 @@ import type { Config } from '../src/config/config.js';
 import { errors } from '../src/errors.js';
 import { TwentyError } from '../src/twenty/twenty.client.js';
 import type {
-  BookingRecord, Lead, LeadChanges, Member, Role, Twenty, TwentyUnit, UnitStatus,
+  BookingRecord, Lead, LeadChanges, Member, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
+  VisitChanges,
 } from '../src/twenty/types.js';
 
 const SERVER = process.env.TEST_DATABASE_URL ?? 'postgres://bff:bff_local_dev@localhost:5433/bff';
@@ -21,7 +22,10 @@ export class FakeTwenty implements Twenty {
   leads = new Map<string, Lead>();
   people = new Map<string, { name: string; phone: string }>();
   bookings = new Map<string, BookingRecord>();
+  projects = new Map<string, { id: string; name: string }>();
+  visits = new Map<string, Visit>();
   down = false;
+  leadWritesFail = false;
   writes = 0;
 
   private up() {
@@ -66,7 +70,32 @@ export class FakeTwenty implements Twenty {
     return this.leads.get(id) ?? null;
   }
   async updateLead(id: string, changes: LeadChanges) {
+    if (this.leadWritesFail) throw new TwentyError('unreachable', 'down');
     Object.assign(this.leads.get(id)!, changes);
+  }
+  async listProjects() {
+    return [...this.projects.values()];
+  }
+  async listVisits(agentId: string | null, since: Date) {
+    return [...this.visits.values()].filter((v) =>
+      (!agentId || v.agent?.id === agentId)
+      && (v.status === 'SCHEDULED' || new Date(v.scheduledAt ?? 0) >= since));
+  }
+  async getVisit(id: string) {
+    const visit = this.visits.get(id);
+    return visit ? { ...visit } : null;
+  }
+  async saveVisit(v: NewVisit) {
+    const lead = this.leads.get(v.leadId)!;
+    this.visits.set(v.id, {
+      id: v.id, scheduledAt: v.scheduledAt, status: 'SCHEDULED', outcome: null, notes: '',
+      lead: { id: lead.id, name: lead.name }, person: lead.person,
+      project: this.projects.get(v.projectId ?? '') ?? null,
+      agent: [...this.members.values()].find((m) => m.id === v.agentId) ?? null,
+    });
+  }
+  async updateVisit(id: string, changes: VisitChanges) {
+    Object.assign(this.visits.get(id)!, changes);
   }
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { label, pkr, timeLeft, toInput } from './format';
+import type { Visit } from './api';
+import { groupVisits, label, pkr, timeLeft, toInput } from './format';
 
 describe('format', () => {
   it('shows prices in lakh and crore', () => {
@@ -19,5 +20,18 @@ describe('format', () => {
     expect(label('SITE_VISIT_DONE')).toBe('Site visit done');
     const iso = '2026-12-26T10:30:00.000Z';
     expect(new Date(toInput(iso)).toISOString()).toBe(iso);
+  });
+  it('groups visits by what the agent must do', () => {
+    const visit = (id: string, at: Date | null, status = 'SCHEDULED') =>
+      ({ id, scheduledAt: at?.toISOString() ?? null, status }) as Visit;
+    const groups = groupVisits([
+      visit('past', new Date(2026, 11, 26, 9)), visit('today', new Date(2026, 11, 26, 23, 59)),
+      visit('tomorrow', new Date(2026, 11, 27)), visit('no time', null),
+      visit('done', new Date(2026, 11, 26, 9), 'COMPLETED'),
+    ], new Date(2026, 11, 26, 12));
+    expect(groups.map((g) => [g.title, g.visits.map((v) => v.id)])).toEqual([
+      ['Needs a result', ['past']], ['Today', ['today']],
+      ['Upcoming', ['tomorrow', 'no time']], ['Finished', ['done']],
+    ]);
   });
 });

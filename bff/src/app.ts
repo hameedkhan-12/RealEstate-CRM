@@ -21,13 +21,14 @@ import { TwentyClient, TwentyError } from './twenty/twenty.client.js';
 import { TWENTY, type Twenty } from './twenty/types.js';
 import { UnitsCache } from './units/units.cache.js';
 import { UnitsController } from './units/units.controller.js';
+import { VisitsController } from './visits/visits.controller.js';
 
 @Module({})
 class AppModule {
   static with(config: Config, db: Db, twenty: Twenty): DynamicModule {
     return {
       module: AppModule,
-      controllers: [AuthController, UnitsController, ReservationsController, LeadsController],
+      controllers: [AuthController, UnitsController, ReservationsController, LeadsController, VisitsController],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Db, useValue: db },

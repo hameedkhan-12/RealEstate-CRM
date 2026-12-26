@@ -47,6 +47,22 @@ export type Lead = {
   person: { id: string; name: string; phone: string | null } | null;
 };
 
+export type Visit = {
+  id: string;
+  scheduledAt: string | null;
+  status: 'SCHEDULED' | 'COMPLETED' | 'NO_SHOW' | 'CANCELLED' | 'RESCHEDULED';
+  outcome: string | null;
+  notes: string;
+  lead: { id: string; name: string } | null;
+  person: Lead['person'];
+  project: { id: string; name: string } | null;
+  agent: { id: string; name: string } | null;
+};
+export type VisitChange =
+  | { scheduledAt: string }
+  | { status: 'COMPLETED'; outcome: string; notes?: string }
+  | { status: 'NO_SHOW' | 'CANCELLED'; notes?: string };
+
 export class ApiError extends Error {
   constructor(readonly code: string, message: string) {
     super(message);
@@ -96,4 +112,9 @@ export const api = {
   leads: () => request<Lead[]>('GET', '/leads'),
   updateLead: (id: string, change: { stage?: string; nextFollowUpAt?: string | null; lostReason?: string }) =>
     request<Lead>('PATCH', `/leads/${id}`, change),
+  projects: () => request<{ id: string; name: string }[]>('GET', '/projects'),
+  visits: () => request<Visit[]>('GET', '/visits'),
+  scheduleVisit: (visit: { id: string; leadId: string; scheduledAt: string; projectId: string | null }) =>
+    request<Visit>('POST', '/visits', visit),
+  updateVisit: (id: string, change: VisitChange) => request<Visit>('PATCH', `/visits/${id}`, change),
 };

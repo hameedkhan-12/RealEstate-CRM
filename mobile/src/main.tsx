@@ -7,8 +7,9 @@ import { Leads } from './Leads';
 import './styles.css';
 import { Problem, useAction } from './ui';
 import { Units } from './Units';
+import { Visits } from './Visits';
 
-const TABS = { units: 'Units', bookings: 'Bookings', leads: 'Leads' } as const;
+const TABS = { units: 'Units', bookings: 'Bookings', leads: 'Leads', visits: 'Visits' } as const;
 type Tab = keyof typeof TABS;
 
 const App = () => {
@@ -46,6 +47,7 @@ const App = () => {
         {tab === 'units' && <Units me={me} />}
         {tab === 'bookings' && <Bookings me={me} />}
         {tab === 'leads' && <Leads me={me} />}
+        {tab === 'visits' && <Visits me={me} />}
       </main>
       <nav>
         {(Object.keys(TABS) as Tab[]).map((t) => (

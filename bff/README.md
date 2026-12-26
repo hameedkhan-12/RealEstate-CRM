@@ -47,6 +47,17 @@ If it doesn't start: `docker compose logs bff`.
 
 Back up the `bff-db` database too: it is the record of who holds what.
 
+## Site visits
+
+- Scheduled from a lead. Agents see their own visits, managers see all. A visit a
+  manager schedules goes to the lead's owner.
+- Scheduling moves the lead to **Site visit scheduled**; a done visit moves it to
+  **Site visit done**. Leads never move backwards.
+- Visits are stored only in Twenty. The app lists scheduled ones, plus any dated
+  in the last 7 days or later.
+- Needs `twenty-app` applied with this version: it lets the **BFF Service** role
+  write site visits.
+
 ## Good to know
 
 - Twenty allows about 100 API calls a minute by default. The unit list is shared

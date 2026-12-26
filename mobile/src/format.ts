@@ -1,3 +1,5 @@
+import type { Visit } from './api';
+
 const plain = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const short = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 });
 
@@ -31,4 +33,18 @@ export const toInput = (iso: string | null) => {
   if (!iso) return '';
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
+// Past visits still marked scheduled come first: they need a result.
+export const groupVisits = (visits: Visit[], now = new Date()) => {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const groupOf = (v: Visit) => {
+    if (v.status !== 'SCHEDULED') return 'Finished';
+    if (!v.scheduledAt) return 'Upcoming';
+    const at = new Date(v.scheduledAt);
+    return at < now ? 'Needs a result' : at < tomorrow ? 'Today' : 'Upcoming';
+  };
+  return ['Needs a result', 'Today', 'Upcoming', 'Finished']
+    .map((title) => ({ title, visits: visits.filter((v) => groupOf(v) === title) }))
+    .filter((group) => group.visits.length > 0);
 };

@@ -1,6 +1,6 @@
 # mobile
 
-Sales app for phones: units, holds and bookings, leads. A web app that agents can
+Sales app for phones: units, holds and bookings, leads and site visits. A web app that agents can
 add to their home screen (needs https). React + Vite. Talks only to the BFF.
 
 To just run it, see [bff/README.md](../bff/README.md#first-run).
@@ -14,4 +14,4 @@ npm test
 npm run build
 ```
 
-Not included yet: site visits, offline use, push notifications.
+Not included yet: offline use, push notifications.

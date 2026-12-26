@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "API for the sales app: login, units, holds, bookings and leads on top of Twenty.",
+  "description": "API for the sales app: login, units, holds, bookings, leads and site visits on top of Twenty.",
   "engines": {
     "node": ">=24.5.0"
   },

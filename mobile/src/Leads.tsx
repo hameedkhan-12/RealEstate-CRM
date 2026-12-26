@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 
 import { api, type Lead, type Me } from './api';
 import { label, toInput, when } from './format';
-import { Badge, Problem, Sheet, useAction, useLive } from './ui';
+import { Badge, ContactButtons, Problem, Sheet, useAction, useLive } from './ui';
+import { ScheduleVisit } from './Visits';
 
 const STAGES = ['NEW_LEAD', 'CONTACTED', 'QUALIFIED', 'SITE_VISIT_SCHEDULED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKED', 'LOST'];
 const LOST = ['BUDGET', 'LOCATION', 'BOUGHT_ELSEWHERE', 'NOT_RESPONDING', 'NOT_INTERESTED', 'INVALID_NUMBER', 'OTHER'];
@@ -44,7 +45,7 @@ const LeadSheet = ({ lead, onClose, onSaved }: { lead: Lead; onClose: () => void
   const [stage, setStage] = useState(lead.stage);
   const [reason, setReason] = useState('');
   const [followUp, setFollowUp] = useState(toInput(lead.nextFollowUpAt));
-  const phone = lead.person?.phone;
+  const [scheduling, setScheduling] = useState(false);
 
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -62,13 +63,13 @@ const LeadSheet = ({ lead, onClose, onSaved }: { lead: Lead; onClose: () => void
   return (
     <Sheet title={lead.name || 'Unnamed lead'} onClose={onClose}>
       {lead.person && <p>{lead.person.name}</p>}
-      {phone && (
-        <p className="row">
-          <a className="button" href={`tel:${phone}`}>Call</a>
-          <a className="button secondary" target="_blank" rel="noreferrer" href={`https://wa.me/${phone.replace(/\D/g, '')}`}>WhatsApp</a>
-        </p>
+      <ContactButtons phone={lead.person?.phone} />
+      {scheduling ? (
+        <ScheduleVisit lead={lead} onDone={async () => { await onSaved(); onClose(); }} />
+      ) : (
+        <button className="secondary" onClick={() => setScheduling(true)}>Schedule a site visit</button>
       )}
-      <form onSubmit={save}>
+      {!scheduling && <form onSubmit={save}>
         <label>Stage
           <select value={stage} onChange={(e) => setStage(e.target.value)}>
             {STAGES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
@@ -87,7 +88,7 @@ const LeadSheet = ({ lead, onClose, onSaved }: { lead: Lead; onClose: () => void
         </label>
         <Problem text={error} />
         <button disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-      </form>
+      </form>}
     </Sheet>
   );
 };

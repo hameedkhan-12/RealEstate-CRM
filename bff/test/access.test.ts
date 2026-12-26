@@ -13,6 +13,7 @@ describe('signing in', () => {
   it('is required everywhere', async () => {
     for (const [method, path] of [
       ['GET', '/me'], ['GET', '/units'], ['GET', '/leads'], ['GET', '/reservations'], ['POST', '/reservations'],
+      ['GET', '/visits'], ['POST', '/visits'], ['GET', '/projects'],
     ] as const) expect((await t.anonymous(method, path)).body.code).toBe('SIGNED_OUT');
   });
 

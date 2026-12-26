@@ -1,7 +1,8 @@
 import type { Config } from '../config/config.js';
 import { errors } from '../errors.js';
 import type {
-  BookingRecord, Lead, LeadChanges, Member, Role, Twenty, TwentyUnit, UnitStatus,
+  BookingRecord, Lead, LeadChanges, Member, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
+  VisitChanges,
 } from './types.js';
 
 // From twenty-app/src/constants/ids.ts. Labels can be renamed, these cannot.
@@ -28,9 +29,15 @@ const fullName = (name: Json | null | undefined) =>
 const UNIT_FIELDS = `id name status unitType floor bedrooms areaSqft facing
   price { amountMicros currencyCode } project { id name } tower { id name }`;
 
+const PERSON_FIELDS = `id name { firstName lastName } phones { primaryPhoneNumber primaryPhoneCallingCode }`;
+
 const LEAD_FIELDS = `id name pipelineStage temperature nextFollowUpAt lostReason
   owner { id name { firstName lastName } }
-  pointOfContact { id name { firstName lastName } phones { primaryPhoneNumber primaryPhoneCallingCode } }`;
+  pointOfContact { ${PERSON_FIELDS} }`;
+
+const VISIT_FIELDS = `id scheduledAt status outcome notes { markdown }
+  opportunity { id name } person { ${PERSON_FIELDS} } project { id name }
+  assignedAgent { id name { firstName lastName } }`;
 
 const toUnit = (n: Json): TwentyUnit => ({
   id: n.id,
@@ -47,6 +54,15 @@ const toUnit = (n: Json): TwentyUnit => ({
   tower: n.tower ?? null,
 });
 
+const toMember = (n: Json | null) => (n ? { id: n.id as string, name: fullName(n.name) } : null);
+
+const toPerson = (n: Json | null): Lead['person'] =>
+  n && {
+    id: n.id,
+    name: fullName(n.name),
+    phone: [n.phones?.primaryPhoneCallingCode, n.phones?.primaryPhoneNumber].filter(Boolean).join('') || null,
+  };
+
 const toLead = (n: Json): Lead => ({
   id: n.id,
   name: n.name ?? '',
@@ -54,17 +70,20 @@ const toLead = (n: Json): Lead => ({
   temperature: n.temperature ?? null,
   nextFollowUpAt: n.nextFollowUpAt ?? null,
   lostReason: n.lostReason ?? null,
-  owner: n.owner ? { id: n.owner.id, name: fullName(n.owner.name) } : null,
-  person: n.pointOfContact
-    ? {
-        id: n.pointOfContact.id,
-        name: fullName(n.pointOfContact.name),
-        phone:
-          [n.pointOfContact.phones?.primaryPhoneCallingCode, n.pointOfContact.phones?.primaryPhoneNumber]
-            .filter(Boolean)
-            .join('') || null,
-      }
-    : null,
+  owner: toMember(n.owner),
+  person: toPerson(n.pointOfContact),
+});
+
+const toVisit = (n: Json): Visit => ({
+  id: n.id,
+  scheduledAt: n.scheduledAt ?? null,
+  status: n.status,
+  outcome: n.outcome ?? null,
+  notes: n.notes?.markdown ?? '',
+  lead: n.opportunity ?? null,
+  person: toPerson(n.person),
+  project: n.project ?? null,
+  agent: toMember(n.assignedAgent),
 });
 
 export class TwentyClient implements Twenty {
@@ -175,6 +194,35 @@ export class TwentyClient implements Twenty {
 
   async updateLead(id: string, { stage, ...rest }: LeadChanges): Promise<void> {
     await this.update('Opportunity', id, { ...rest, ...(stage ? { pipelineStage: stage } : {}) });
+  }
+
+  async listProjects(): Promise<{ id: string; name: string }[]> {
+    const nodes = await this.all('projects', 'Project', 'id name', {}, [{ name: 'AscNullsLast' }]);
+    return nodes.map((n) => ({ id: n.id, name: n.name ?? '' }));
+  }
+
+  async listVisits(agentId: string | null, since: Date): Promise<Visit[]> {
+    const current = { or: [{ status: { eq: 'SCHEDULED' } }, { scheduledAt: { gte: since.toISOString() } }] };
+    const filter = agentId ? { and: [{ assignedAgentId: { eq: agentId } }, current] } : current;
+    const nodes = await this.all('siteVisits', 'SiteVisit', VISIT_FIELDS, filter, [
+      { scheduledAt: 'AscNullsLast' },
+    ]);
+    return nodes.map(toVisit);
+  }
+
+  async getVisit(id: string): Promise<Visit | null> {
+    const node = await this.byId('siteVisits', 'SiteVisit', VISIT_FIELDS, id);
+    return node && toVisit(node);
+  }
+
+  async saveVisit({ leadId, agentId, ...visit }: NewVisit): Promise<void> {
+    await this.upsert('SiteVisit', {
+      ...visit, status: 'SCHEDULED', opportunityId: leadId, assignedAgentId: agentId,
+    });
+  }
+
+  async updateVisit(id: string, { notes, ...rest }: VisitChanges): Promise<void> {
+    await this.update('SiteVisit', id, { ...rest, ...(notes === undefined ? {} : { notes: { markdown: notes } }) });
   }
 
   private async all(plural: string, type: string, fields: string, filter: Json, orderBy: Json[]) {

@@ -79,3 +79,11 @@ export const Sheet = ({ title, onClose, children }: { title: string; onClose: ()
     </dialog>
   );
 };
+
+export const ContactButtons = ({ phone }: { phone: string | null | undefined }) =>
+  phone ? (
+    <p className="row">
+      <a className="button" href={`tel:${phone}`}>Call</a>
+      <a className="button secondary" target="_blank" rel="noreferrer" href={`https://wa.me/${phone.replace(/\D/g, '')}`}>WhatsApp</a>
+    </p>
+  ) : null;

@@ -39,6 +39,31 @@ export type Lead = {
 };
 export type LeadChanges = Partial<Pick<Lead, 'stage' | 'nextFollowUpAt' | 'lostReason'>>;
 
+export const VISIT_OUTCOMES = ['INTERESTED', 'NEEDS_FOLLOW_UP', 'NOT_INTERESTED', 'READY_TO_BOOK'] as const;
+
+export type Visit = {
+  id: string;
+  scheduledAt: string | null;
+  // RESCHEDULED is only ever set by hand in Twenty.
+  status: 'SCHEDULED' | 'COMPLETED' | 'NO_SHOW' | 'CANCELLED' | 'RESCHEDULED';
+  outcome: (typeof VISIT_OUTCOMES)[number] | null;
+  notes: string;
+  lead: { id: string; name: string } | null;
+  person: Lead['person'];
+  project: { id: string; name: string } | null;
+  agent: { id: string; name: string } | null;
+};
+export type NewVisit = {
+  id: string;
+  name: string;
+  scheduledAt: string;
+  leadId: string;
+  personId: string | null;
+  projectId: string | null;
+  agentId: string;
+};
+export type VisitChanges = Partial<Pick<Visit, 'scheduledAt' | 'status' | 'outcome' | 'notes'>>;
+
 export type BookingRecord = {
   id: string;
   name: string;
@@ -65,5 +90,13 @@ export interface Twenty {
   listOpenLeads(ownerId: string | null): Promise<Lead[]>;
   getLead(id: string): Promise<Lead | null>;
   updateLead(id: string, changes: LeadChanges): Promise<void>;
+  listProjects(): Promise<{ id: string; name: string }[]>;
+  // Everything still scheduled, plus visits of any status since the given time.
+  // Only this agent's, or everyone's when agentId is null.
+  listVisits(agentId: string | null, since: Date): Promise<Visit[]>;
+  getVisit(id: string): Promise<Visit | null>;
+  // Safe to repeat, like savePerson.
+  saveVisit(visit: NewVisit): Promise<void>;
+  updateVisit(id: string, changes: VisitChanges): Promise<void>;
 }
 export const TWENTY = Symbol('TWENTY');
