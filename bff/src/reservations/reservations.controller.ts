@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { z } from 'zod';
 
 import { Me } from '../auth/auth.http.js';
@@ -10,11 +11,19 @@ const id = z.uuid();
 // Whole rupees. The cap keeps rupees x 1,000,000 exact in JavaScript numbers.
 const rupees = z.number().int('Use whole rupees').positive().max(9_000_000_000);
 
+// Local numbers (0300 1234567) become +923001234567. Checked here because
+// Twenty refuses invalid numbers, which would keep the booking from reaching it.
+const phone = z.string().max(40).transform((value, context) => {
+  const number = parsePhoneNumberFromString(value, 'PK');
+  if (number?.isValid()) return number.number as string;
+  context.addIssue({ code: 'custom', message: 'Enter a valid phone number' });
+  return z.NEVER;
+});
+
 const hold = z.object({ unitId: id });
 const book = z.object({
   buyerName: z.string().trim().min(2).max(120),
-  buyerPhone: z.string().transform((v) => v.replace(/[\s()-]/g, ''))
-    .pipe(z.string().regex(/^\+?\d{7,15}$/, 'Enter a valid phone number')),
+  buyerPhone: phone,
   tokenAmount: rupees,
   totalPrice: rupees,
   leadId: id.optional(),

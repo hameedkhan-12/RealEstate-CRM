@@ -132,11 +132,18 @@ describe('booking a held unit', () => {
   });
 
   it.each([
-    [{ tokenAmount: 0 }], [{ tokenAmount: 1.5 }], [{ tokenAmount: 30_000_000 }], [{ buyerPhone: 'abc' }], [{ buyerName: '' }],
+    [{ tokenAmount: 0 }], [{ tokenAmount: 1.5 }], [{ tokenAmount: 30_000_000 }], [{ buyerPhone: 'abc' }], [{ buyerPhone: '0300 123' }], [{ buyerName: '' }],
   ])('rejects bad details %j', async (bad) => {
     const agent = await t.signIn('AGENT');
     const { body: held } = await agent.call('POST', '/reservations', { unitId: t.addUnit() });
     expect((await agent.call('POST', `/reservations/${held.id}/book`, { ...details, ...bad })).status).toBe(400);
+  });
+
+  it('stores local phone numbers in the form Twenty accepts', async () => {
+    const agent = await t.signIn('AGENT');
+    const { body: held } = await agent.call('POST', '/reservations', { unitId: t.addUnit() });
+    const booked = await agent.call('POST', `/reservations/${held.id}/book`, { ...details, buyerPhone: '0300 7654321' });
+    expect(booked.body.buyerPhone).toBe('+923007654321');
   });
 
   it("hides and protects other agents' reservations", async () => {

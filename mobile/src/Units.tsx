@@ -164,7 +164,7 @@ const BookForm = ({ unit, reservationId, busy, submit }: BookProps) => {
         <input required minLength={2} autoComplete="off" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} />
       </label>
       <label>Buyer phone
-        <input required type="tel" autoComplete="off" placeholder="+92 3xx xxxxxxx" value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} />
+        <input required type="tel" autoComplete="off" placeholder="03xx xxxxxxx" value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} />
       </label>
       <Rupees label="Token received (Rs)" value={token} onChange={setToken} />
       <Rupees label="Total price (Rs)" value={total} onChange={setTotal} />
