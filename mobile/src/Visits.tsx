@@ -113,7 +113,6 @@ const VisitSheet = ({ visit, onClose, onSaved }: { visit: Visit; onClose: () => 
 
 export const ScheduleVisit = ({ lead, onDone }: { lead: Lead; onDone: () => Promise<void> }) => {
   const { busy, error, run } = useAction();
-  const { data: projects, error: projectsError } = useLive(api.projects);
   // Kept for retries, so a lost connection can't create the visit twice.
   const [id] = useState(newId);
   const [time, setTime] = useState('');
@@ -133,15 +132,22 @@ export const ScheduleVisit = ({ lead, onDone }: { lead: Lead; onDone: () => Prom
       <label>Visit time
         <input required type="datetime-local" min={toInput(new Date().toISOString())} value={time} onChange={(e) => setTime(e.target.value)} />
       </label>
-      <label>Project
-        <select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-          <option value="">{projects ? 'Not decided' : 'Loading projects…'}</option>
-          {projects?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
-      <Problem text={error ?? projectsError} />
+      <ProjectPicker value={projectId} onChange={setProjectId} />
+      <Problem text={error} />
       <button disabled={busy}>{busy ? 'Saving…' : 'Schedule visit'}</button>
     </form>
+  );
+};
+
+export const ProjectPicker = ({ value, onChange }: { value: string; onChange: (id: string) => void }) => {
+  const { data: projects, error } = useLive(api.projects);
+  return (
+    <label>Project
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{projects ? 'Not decided' : error ? "Couldn't load projects" : 'Loading projects…'}</option>
+        {projects?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+    </label>
   );
 };
 

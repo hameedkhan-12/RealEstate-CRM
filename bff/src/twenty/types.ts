@@ -27,6 +27,11 @@ export const LOST_REASONS = [
   'NOT_INTERESTED', 'INVALID_NUMBER', 'OTHER',
 ] as const;
 
+export const LEAD_SOURCES = [
+  'META_ADS', 'INSTAGRAM', 'WEBSITE', 'PORTAL', 'WHATSAPP', 'WALK_IN', 'REFERRAL', 'DEALER', 'OTHER',
+] as const;
+export const TEMPERATURES = ['HOT', 'WARM', 'COLD'] as const;
+
 export type Lead = {
   id: string;
   name: string;
@@ -36,6 +41,15 @@ export type Lead = {
   lostReason: string | null;
   owner: { id: string; name: string } | null;
   person: { id: string; name: string; phone: string | null } | null;
+};
+export type NewLead = {
+  id: string;
+  name: string;
+  source: (typeof LEAD_SOURCES)[number];
+  temperature: (typeof TEMPERATURES)[number] | null;
+  projectId: string | null;
+  personId: string;
+  ownerId: string;
 };
 export type LeadChanges = Partial<Pick<Lead, 'stage' | 'nextFollowUpAt' | 'lostReason'>>;
 
@@ -89,6 +103,9 @@ export interface Twenty {
   // Only this owner's leads, or everyone's when ownerId is null.
   listOpenLeads(ownerId: string | null): Promise<Lead[]>;
   getLead(id: string): Promise<Lead | null>;
+  // The person with this phone number, and a lead of theirs that is still open.
+  findBuyer(phone: string): Promise<{ personId: string | null; openLead: Lead | null }>;
+  createLead(lead: NewLead): Promise<void>;
   updateLead(id: string, changes: LeadChanges): Promise<void>;
   listProjects(): Promise<{ id: string; name: string }[]>;
   // Everything still scheduled, plus visits of any status since the given time.

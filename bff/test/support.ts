@@ -10,7 +10,7 @@ import type { Config } from '../src/config/config.js';
 import { errors } from '../src/errors.js';
 import { TwentyError } from '../src/twenty/twenty.client.js';
 import type {
-  BookingRecord, Lead, LeadChanges, Member, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
+  BookingRecord, Lead, LeadChanges, Member, NewLead, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
   VisitChanges,
 } from '../src/twenty/types.js';
 
@@ -68,6 +68,19 @@ export class FakeTwenty implements Twenty {
   }
   async getLead(id: string) {
     return this.leads.get(id) ?? null;
+  }
+  async findBuyer(phone: string) {
+    const personId = [...this.people].find(([, p]) => p.phone === phone)?.[0] ?? null;
+    const openLead = [...this.leads.values()].find(
+      (l) => personId && l.person?.id === personId && l.stage !== 'BOOKED' && l.stage !== 'LOST');
+    return { personId, openLead: openLead ?? null };
+  }
+  async createLead(l: NewLead) {
+    const owner = [...this.members.values()].find((m) => m.id === l.ownerId)!;
+    this.leads.set(l.id, {
+      id: l.id, name: l.name, stage: 'NEW_LEAD', temperature: l.temperature, nextFollowUpAt: null, lostReason: null,
+      owner: { id: owner.id, name: owner.name }, person: { id: l.personId, ...this.people.get(l.personId)! },
+    });
   }
   async updateLead(id: string, changes: LeadChanges) {
     if (this.leadWritesFail) throw new TwentyError('unreachable', 'down');

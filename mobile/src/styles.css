@@ -35,6 +35,7 @@ button, .button {
 }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.wide { width: 100%; margin-bottom: 12px; }
 .secondary { background: none; color: var(--brand); box-shadow: inset 0 0 0 1px var(--line); }
 .plain { background: none; color: var(--brand); padding: 0 8px; }
 .danger { background: var(--danger); color: var(--surface); }

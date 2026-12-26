@@ -47,6 +47,14 @@ export type Lead = {
   person: { id: string; name: string; phone: string | null } | null;
 };
 
+export type NewLead = {
+  name: string;
+  phone: string;
+  source: string;
+  temperature: string | null;
+  projectId: string | null;
+};
+
 export type Visit = {
   id: string;
   scheduledAt: string | null;
@@ -110,6 +118,7 @@ export const api = {
   confirm: (id: string) => request<Reservation>('POST', `/reservations/${id}/confirm`),
   cancel: (id: string, reason: string) => request<Reservation>('POST', `/reservations/${id}/cancel`, { reason }),
   leads: () => request<Lead[]>('GET', '/leads'),
+  addLead: (lead: NewLead) => request<Lead>('POST', '/leads', lead),
   updateLead: (id: string, change: { stage?: string; nextFollowUpAt?: string | null; lostReason?: string }) =>
     request<Lead>('PATCH', `/leads/${id}`, change),
   projects: () => request<{ id: string; name: string }[]>('GET', '/projects'),

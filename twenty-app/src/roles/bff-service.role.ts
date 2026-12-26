@@ -19,7 +19,7 @@ export default defineRole({
     objects: [
       grant(OBJ.booking, { create: true, update: true }),
       grant(OBJ.person, { create: true, update: true }),
-      grant(OBJ.opportunity, { update: true }),
+      grant(OBJ.opportunity, { create: true, update: true }),
       grant(OBJ.unit, { update: true }),
       grant(OBJ.siteVisit, { create: true, update: true }),
     ],

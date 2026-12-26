@@ -1,8 +1,10 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
+
 import type { Config } from '../config/config.js';
 import { errors } from '../errors.js';
 import type {
-  BookingRecord, Lead, LeadChanges, Member, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
-  VisitChanges,
+  BookingRecord, Lead, LeadChanges, Member, NewLead, NewVisit, Role, Twenty, TwentyUnit, UnitStatus,
+  Visit, VisitChanges,
 } from './types.js';
 
 // From twenty-app/src/constants/ids.ts. Labels can be renamed, these cannot.
@@ -25,6 +27,8 @@ type Page = { edges: { node: Json }[]; pageInfo: { hasNextPage: boolean; endCurs
 
 const fullName = (name: Json | null | undefined) =>
   [name?.firstName, name?.lastName].filter(Boolean).join(' ').trim();
+
+const OPEN_LEAD = { not: { pipelineStage: { in: ['BOOKED', 'LOST'] } } };
 
 const UNIT_FIELDS = `id name status unitType floor bedrooms areaSqft facing
   price { amountMicros currencyCode } project { id name } tower { id name }`;
@@ -179,8 +183,7 @@ export class TwentyClient implements Twenty {
   }
 
   async listOpenLeads(ownerId: string | null): Promise<Lead[]> {
-    const open = { not: { pipelineStage: { in: ['BOOKED', 'LOST'] } } };
-    const filter = ownerId ? { and: [{ ownerId: { eq: ownerId } }, open] } : open;
+    const filter = ownerId ? { and: [{ ownerId: { eq: ownerId } }, OPEN_LEAD] } : OPEN_LEAD;
     const nodes = await this.all('opportunities', 'Opportunity', LEAD_FIELDS, filter, [
       { nextFollowUpAt: 'AscNullsLast' },
     ]);
@@ -190,6 +193,33 @@ export class TwentyClient implements Twenty {
   async getLead(id: string): Promise<Lead | null> {
     const node = await this.byId('opportunities', 'Opportunity', LEAD_FIELDS, id);
     return node && toLead(node);
+  }
+
+  async findBuyer(phone: string) {
+    // Twenty stores the number without its country code; imported records may
+    // still have the local or the full form.
+    const national = parsePhoneNumberFromString(phone)?.nationalNumber ?? phone;
+    const people = await this.all('people', 'Person', 'id', {
+      phones: { primaryPhoneNumber: { in: [national, `0${national}`, phone] } },
+    }, [{ createdAt: 'AscNullsLast' }]);
+    if (people.length === 0) return { personId: null, openLead: null };
+    const leads = await this.all('opportunities', 'Opportunity', LEAD_FIELDS, {
+      and: [{ pointOfContactId: { in: people.map((p) => p.id) } }, OPEN_LEAD],
+    }, [{ createdAt: 'AscNullsLast' }]);
+    return { personId: people[0]!.id as string, openLead: leads[0] ? toLead(leads[0]) : null };
+  }
+
+  async createLead(l: NewLead): Promise<void> {
+    await this.upsert('Opportunity', {
+      id: l.id,
+      name: l.name,
+      pipelineStage: 'NEW_LEAD',
+      leadSource: l.source,
+      temperature: l.temperature,
+      interestedProjectId: l.projectId,
+      pointOfContactId: l.personId,
+      ownerId: l.ownerId,
+    });
   }
 
   async updateLead(id: string, { stage, ...rest }: LeadChanges): Promise<void> {

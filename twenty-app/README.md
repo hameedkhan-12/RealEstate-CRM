@@ -146,7 +146,7 @@ again instead of restoring.
 | Sales Agent | Read everything. Create/edit People, Opportunities, Site Visits, Tasks, Notes (+ task/note targets, attachments). Inventory and Bookings read-only. No delete, no settings. |
 | Sales Manager | Read everything. Create/edit/soft-delete all sales and inventory objects and Companies, except Bookings (read-only). No permanent delete, no settings. |
 | Inventory Manager | Read everything. Create/edit/soft-delete Projects, Towers, Units. No settings. |
-| BFF Service | For the sales app's API key, not for people. Read everything. Create/edit Bookings, People and Site Visits, edit Opportunities and Units. No delete, no settings. |
+| BFF Service | For the sales app's API key, not for people. Read everything. Create/edit Bookings, People, Opportunities and Site Visits, edit Units. No delete, no settings. |
 
 Bookings are read-only for people because they are made, confirmed and cancelled
 in the sales app, which guarantees a unit is never booked twice (`bff/`). Admins

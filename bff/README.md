@@ -47,6 +47,14 @@ If it doesn't start: `docker compose logs bff`.
 
 Back up the `bff-db` database too: it is the record of who holds what.
 
+## Leads
+
+- Agents see the leads they own, managers see all. Whoever adds a lead owns it;
+  to give it to someone else, change **Owner** in Twenty.
+- A phone number can have one open lead at a time. Adding it again is refused with
+  the name of the agent who has it. Once that lead is booked or lost, a new one can
+  be added, linked to the same person.
+
 ## Site visits
 
 - Scheduled from a lead. Agents see their own visits, managers see all. A visit a
@@ -56,7 +64,7 @@ Back up the `bff-db` database too: it is the record of who holds what.
 - Visits are stored only in Twenty. The app lists scheduled ones, plus any dated
   in the last 7 days or later.
 - Needs `twenty-app` applied with this version: it lets the **BFF Service** role
-  write site visits.
+  write site visits and add leads.
 
 ## Good to know
 
