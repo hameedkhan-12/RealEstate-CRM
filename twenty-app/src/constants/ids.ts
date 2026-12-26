@@ -297,6 +297,9 @@ export const ROLES = {
   },
   inventoryManager: {
     role: '9aef4476-cb97-4867-b58a-192d19a01ee0'
+  },
+  bffService: {
+    role: '095c08f7-ca81-4743-8f1f-52d91428b9f1'
   }
 } as const;
 

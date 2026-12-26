@@ -14,7 +14,7 @@ export default defineRole({
   universalIdentifier: ROLES.salesManager.role,
   label: 'Sales Manager',
   description:
-    'Runs the team: read, edit and soft-delete all sales and inventory records. No permanent deletes, no settings.',
+    'Runs the team: read, edit and soft-delete all sales and inventory records. Bookings are read-only (confirm and cancel in the sales app). No permanent deletes, no settings.',
   icon: 'IconUserStar',
   ...MEMBER_ROLE_BASE,
   recordsPermissions: {

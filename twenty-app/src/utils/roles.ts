@@ -20,13 +20,16 @@ export const OBJ = {
   booking: BOOKING.object,
 } as const;
 
-// Objects an agent works on day to day. Task/Note targets and attachments
-// are included so linking a task or note to a record works.
+// Objects people work on day to day. Task/Note targets and attachments are
+// included so linking a task or note to a record works.
+//
+// Bookings are deliberately missing: people only read them in Twenty. They are
+// made, confirmed and cancelled in the sales app, whose BFF guarantees that a
+// unit is never booked twice.
 export const SALES_OBJECTS = [
   OBJ.person,
   OBJ.opportunity,
   OBJ.siteVisit,
-  OBJ.booking,
   OBJ.task,
   OBJ.taskTarget,
   OBJ.note,

@@ -1,0 +1,27 @@
+import { HttpException } from '@nestjs/common';
+
+// Every error the app shows has a stable code and a sentence for the agent.
+const fail = (status: number, code: string, message: string) =>
+  new HttpException({ code, message }, status);
+
+export const errors = {
+  invalid: (message: string) => fail(400, 'INVALID', message),
+  signedOut: () => fail(401, 'SIGNED_OUT', 'Please sign in again.'),
+  wrongLogin: () => fail(401, 'WRONG_LOGIN', 'Wrong email or password.'),
+  noAccess: () =>
+    fail(403, 'NO_ACCESS', 'Your Twenty role has no access to the sales app. Ask your admin.'),
+  twoFactor: () =>
+    fail(403, 'TWO_FACTOR', 'Accounts with two-factor sign-in are not supported in this app yet.'),
+  forbidden: (message = 'You are not allowed to do that.') => fail(403, 'FORBIDDEN', message),
+  notFound: (what: string) => fail(404, 'NOT_FOUND', `${what} not found.`),
+  unitTaken: () => fail(409, 'UNIT_TAKEN', 'Another agent already has this unit.'),
+  unitUnavailable: () => fail(409, 'UNIT_UNAVAILABLE', 'This unit is not available.'),
+  holdLimit: (max: number) =>
+    fail(409, 'HOLD_LIMIT', `You already have ${max} units on hold. Release one first.`),
+  holdExpired: () => fail(409, 'HOLD_EXPIRED', 'This hold has expired. Hold the unit again.'),
+  wrongState: (message: string) => fail(409, 'WRONG_STATE', message),
+  tooManyLogins: () =>
+    fail(429, 'TOO_MANY_LOGINS', 'Too many failed sign-ins. Try again in 15 minutes.'),
+  twentyDown: () =>
+    fail(502, 'TWENTY_DOWN', 'The CRM is not responding. Nothing was changed; try again.'),
+};

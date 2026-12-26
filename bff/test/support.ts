@@ -1,0 +1,136 @@
+import 'reflect-metadata';
+
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+
+import pg from 'pg';
+
+import { createApp } from '../src/app.js';
+import type { Config } from '../src/config/config.js';
+import { errors } from '../src/errors.js';
+import { TwentyError } from '../src/twenty/twenty.client.js';
+import type {
+  BookingRecord, Lead, LeadChanges, Member, Role, Twenty, TwentyUnit, UnitStatus,
+} from '../src/twenty/types.js';
+
+const SERVER = process.env.TEST_DATABASE_URL ?? 'postgres://bff:bff_local_dev@localhost:5433/bff';
+
+export class FakeTwenty implements Twenty {
+  members = new Map<string, Member>(); // by email
+  units = new Map<string, TwentyUnit & { holdExpiresAt?: Date | null }>();
+  leads = new Map<string, Lead>();
+  people = new Map<string, { name: string; phone: string }>();
+  bookings = new Map<string, BookingRecord>();
+  down = false;
+  writes = 0;
+
+  private up() {
+    if (this.down) throw new TwentyError('unreachable', 'down');
+  }
+  async login(email: string, password: string) {
+    this.up();
+    const member = this.members.get(email);
+    if (!member || password !== 'right') throw errors.wrongLogin();
+    return member;
+  }
+  async memberExists(id: string) {
+    this.up();
+    return [...this.members.values()].some((m) => m.id === id);
+  }
+  async listUnits() {
+    this.up();
+    return [...this.units.values()].map((u) => ({ ...u }));
+  }
+  async getUnit(id: string) {
+    this.up();
+    const unit = this.units.get(id);
+    return unit ? { ...unit } : null;
+  }
+  async setUnitStatus(id: string, status: UnitStatus, holdExpiresAt: Date | null) {
+    this.up();
+    this.writes++;
+    Object.assign(this.units.get(id)!, { status, holdExpiresAt });
+  }
+  async savePerson({ id, ...person }: { id: string; name: string; phone: string }) {
+    this.up();
+    this.people.set(id, person);
+  }
+  async saveBooking(booking: BookingRecord) {
+    this.up();
+    this.bookings.set(booking.id, booking);
+  }
+  async listOpenLeads(ownerId: string | null) {
+    return [...this.leads.values()].filter((l) => !ownerId || l.owner?.id === ownerId);
+  }
+  async getLead(id: string) {
+    return this.leads.get(id) ?? null;
+  }
+  async updateLead(id: string, changes: LeadChanges) {
+    Object.assign(this.leads.get(id)!, changes);
+  }
+}
+
+export const start = async (overrides: Partial<Config> = {}) => {
+  const name = `bff_test_${randomUUID().replaceAll('-', '')}`;
+  const admin = new pg.Client(SERVER);
+  await admin.connect();
+  await admin.query(`CREATE DATABASE ${name}`);
+  const url = new URL(SERVER);
+  url.pathname = `/${name}`;
+
+  const twenty = new FakeTwenty();
+  const { app, db, sync } = await createApp(
+    {
+      PORT: 0, DATABASE_URL: url.href, TWENTY_URL: 'http://twenty.invalid', TWENTY_API_KEY: 'x',
+      SESSION_HOURS: 12, COOKIE_SECURE: false, TRUST_PROXY_HOPS: 0, HOLD_HOURS: 24,
+      MAX_HOLDS_PER_AGENT: 3, STATIC_DIR: '', ...overrides,
+    },
+    twenty,
+  );
+  await app.listen(0, '127.0.0.1');
+  const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/api`;
+
+  const client = (cookie = '') => async (method: string, path: string, body?: unknown) => {
+    const response = await fetch(base + path, {
+      method,
+      headers: { cookie, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const text = await response.text();
+    return { status: response.status, body: text ? JSON.parse(text) : null, headers: response.headers };
+  };
+
+  return {
+    db, sync, twenty,
+    anonymous: client(),
+    addUnit(status: UnitStatus = 'AVAILABLE') {
+      const id = randomUUID();
+      twenty.units.set(id, {
+        id, name: `A-${twenty.units.size + 1}`, status, unitType: 'APARTMENT', floor: 1, bedrooms: 2,
+        areaSqft: 900, facing: null, priceMicros: 20_000_000 * 1e6, currency: 'PKR', project: null, tower: null,
+      });
+      return id;
+    },
+    addLead(owner: Member, person: Lead['person'] = null) {
+      const id = randomUUID();
+      twenty.leads.set(id, {
+        id, name: 'Lead', stage: 'NEW_LEAD', temperature: null, nextFollowUpAt: null, lostReason: null,
+        owner: { id: owner.id, name: owner.name }, person,
+      });
+      return id;
+    },
+    async signIn(role: Role) {
+      const member = { id: randomUUID(), name: `${role} ${twenty.members.size + 1}`, role };
+      const email = `${member.id}@example.com`;
+      twenty.members.set(email, member);
+      const response = await client()('POST', '/login', { email, password: 'right' });
+      const cookie = response.headers.get('set-cookie')!.split(';')[0]!;
+      return { member, email, call: client(cookie) };
+    },
+    async stop() {
+      await app.close();
+      await admin.query(`DROP DATABASE ${name} WITH (FORCE)`);
+      await admin.end();
+    },
+  };
+};

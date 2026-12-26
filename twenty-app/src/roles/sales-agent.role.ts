@@ -76,7 +76,7 @@ export default defineRole({
   universalIdentifier: R.role,
   label: 'Sales Agent',
   description:
-    'Works leads: read and edit people, opportunities, site visits, bookings, tasks and notes. Read-only inventory. No deletes, no settings.',
+    'Works leads: read and edit people, opportunities, site visits, tasks and notes. Read-only inventory and bookings (book in the sales app). No deletes, no settings.',
   icon: 'IconUserDollar',
   ...MEMBER_ROLE_BASE,
   recordsPermissions: {
