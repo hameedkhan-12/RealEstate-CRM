@@ -10,7 +10,7 @@
 
 ```
 Sales mobile app  ──HTTPS──►  BFF (NestJS)  ──REST/GraphQL──►  Twenty (server + worker)
-                                  │                               │
+                                  ├─ Postgres (holds, bookings)   │
                                   │                               ├─ Postgres
                                   └──► other services             └─ Redis
                                        (WhatsApp, lead sources)
@@ -25,7 +25,7 @@ Back office (managers/admins) use Twenty's own UI, extended by the twenty-app/ p
 3. **The mobile app only talks to the BFF.** The BFF owns the Twenty API key and maps our domain onto Twenty's API, so swapping or upgrading Twenty only touches the BFF.
 4. **Never write to Twenty's database directly.** Use its API.
 5. **Money is stored in minor units** (integers), never floats.
-6. **Anything needing strict transactions** (two agents holding the same unit) goes to a small domain service if Twenty can't guarantee it. Decide during the spike.
+6. **Unit holds and bookings are decided in the BFF's own database**, where a unique index allows one active hold or booking per unit. Twenty receives a copy. People have read-only access to bookings in Twenty.
 
 ## Where each concern lives
 
@@ -34,13 +34,17 @@ Back office (managers/admins) use Twenty's own UI, extended by the twenty-app/ p
 | Leads, contacts, pipeline, activities, users, roles | Twenty (built in) |
 | Project, Tower, Unit, Site Visit, Booking, Payment Plan | Twenty custom objects, defined in `twenty-app/` |
 | Assignment, SLA timers, lead ingestion | Twenty logic functions |
-| Unit availability panel, booking button | Twenty front components |
-| Mobile screens and offline queue | `mobile/` |
+| Holding, booking, confirming, cancelling units | `bff/` (own Postgres), copied to Twenty |
+| Mobile screens | `mobile/` |
 | Aggregated, screen-shaped API for the mobile app | `bff/` |
 
 ## Decisions pending
 
 - Hosting provider (kept host-neutral until chosen).
-- Whether unit holds and bookings need a separate domain service.
 - Whether SSO is required (may need a Twenty Enterprise license).
-- Mobile stack: PWA vs React Native.
+- Offline support in the mobile app (needs rules for conflicting edits).
+
+## Decisions made
+
+- **Unit holds and bookings live in the BFF**, not in a separate service: one small database is enough, and there is one thing less to run.
+- **Mobile is a web app that agents add to their home screen (PWA)**, not React Native: one codebase, no app stores.

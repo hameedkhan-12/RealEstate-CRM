@@ -7,9 +7,8 @@ An owned CRM for our real estate sales team, built on top of [Twenty](https://gi
 ```
 .
 ├─ twenty-app/      Twenty configuration as code (workspace Custom application)
-├─ bff/             Backend-for-frontend API for the sales app (NestJS)                 (later)
-├─ mobile/          Mobile-first sales app (PWA or React Native)                        (later)
-├─ domain-service/  Only if Twenty cannot do safe unit holds/bookings (decide in spike)
+├─ bff/             Backend-for-frontend API for the sales app (NestJS)
+├─ mobile/          Sales app for phones (installable web app)
 ├─ infra/
 │  └─ local/        Docker Compose + env for running Twenty locally
 └─ docs/            Architecture notes
@@ -47,6 +46,10 @@ docker compose ps
 ```
 
 Then open <http://localhost:3000> and create the first workspace and admin user.
+
+### Run the sales app
+
+See [bff/README.md](bff/README.md#first-run).
 
 ### Everyday commands
 

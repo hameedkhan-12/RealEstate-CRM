@@ -90,6 +90,50 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # --- Sales app. Started only with: docker compose --profile app up -d --build
+  bff:
+    profiles: ["app"]
+    build:
+      context: ../..
+      dockerfile: bff/Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: postgres://bff:${BFF_DB_PASSWORD:-bff_local_dev}@bff-db:5432/bff
+      TWENTY_URL: http://server:3000
+      TWENTY_PUBLIC_URL: ${SERVER_URL}
+      TWENTY_API_KEY: ${TWENTY_API_KEY:-}
+      # Local http only. Must be true anywhere with https.
+      COOKIE_SECURE: ${BFF_COOKIE_SECURE:-false}
+      HOLD_HOURS: ${HOLD_HOURS:-24}
+      MAX_HOLDS_PER_AGENT: ${MAX_HOLDS_PER_AGENT:-3}
+    depends_on:
+      bff-db:
+        condition: service_healthy
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Holds and bookings. Separate from Twenty's database on purpose.
+  bff-db:
+    profiles: ["app"]
+    image: postgres:16
+    volumes:
+      - bff-db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432" # for running the BFF or its tests outside Docker
+    environment:
+      POSTGRES_DB: bff
+      POSTGRES_USER: bff
+      POSTGRES_PASSWORD: ${BFF_DB_PASSWORD:-bff_local_dev}
+    healthcheck:
+      test: pg_isready -U bff -h localhost -d bff
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
   db-data:
   server-local-data:
+  bff-db-data:

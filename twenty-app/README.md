@@ -18,7 +18,7 @@ can be assigned to and row-level rules.
 | WorkspaceMember | assignedSiteVisits (inverse of Site Visit's assignedAgent) |
 | Views | Pipeline board, Follow-ups due, Hot leads, Lost leads, Available units, Inventory board, Upcoming visits, Visit calendar, Active bookings, All projects (`src/views/`) |
 | Sidebar | Sales, Inventory, Activity folders (`src/navigation-menu-items/`) |
-| Roles | Sales Agent, Sales Manager, Inventory Manager (`src/roles/`) |
+| Roles | Sales Agent, Sales Manager, Inventory Manager, BFF Service (`src/roles/`) |
 
 Notes:
 - The assigned agent on an Opportunity is Twenty's built-in **Owner** field.
@@ -143,9 +143,14 @@ again instead of restoring.
 
 | Role | Access |
 |---|---|
-| Sales Agent | Read everything. Create/edit People, Opportunities, Site Visits, Bookings, Tasks, Notes (+ task/note targets, attachments). Inventory read-only. No delete, no settings. |
-| Sales Manager | Read everything. Create/edit/soft-delete all sales and inventory objects and Companies. No permanent delete, no settings. |
+| Sales Agent | Read everything. Create/edit People, Opportunities, Site Visits, Tasks, Notes (+ task/note targets, attachments). Inventory and Bookings read-only. No delete, no settings. |
+| Sales Manager | Read everything. Create/edit/soft-delete all sales and inventory objects and Companies, except Bookings (read-only). No permanent delete, no settings. |
 | Inventory Manager | Read everything. Create/edit/soft-delete Projects, Towers, Units. No settings. |
+| BFF Service | For the sales app's API key, not for people. Read everything. Create/edit Bookings and People, edit Opportunities and Units. No delete, no settings. |
+
+Bookings are read-only for people because they are made, confirmed and cancelled
+in the sales app, which guarantees a unit is never booked twice (`bff/`). Admins
+can still edit them in Twenty; they should not.
 
 Sales Agent declares row-level rules: Opportunity where Owner = me, and
 Site Visit where Assigned agent = me (`RESTRICT_AGENTS_TO_OWN_RECORDS` in

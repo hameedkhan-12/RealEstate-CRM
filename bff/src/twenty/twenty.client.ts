@@ -76,6 +76,7 @@ export class TwentyClient implements Twenty {
 
   async login(email: string, password: string): Promise<Member> {
     let userToken: string;
+    let passwordAccepted = false;
     try {
       const first = await this.call('/metadata', `
         mutation Login($email: String!, $password: String!, $origin: String!) {
@@ -83,6 +84,7 @@ export class TwentyClient implements Twenty {
             loginToken { token }
           }
         }`, { email, password, origin: this.origin });
+      passwordAccepted = true;
       const second = await this.call('/metadata', `
         mutation Tokens($loginToken: String!, $origin: String!) {
           getAuthTokensFromLoginToken(loginToken: $loginToken, origin: $origin) {
@@ -93,8 +95,9 @@ export class TwentyClient implements Twenty {
     } catch (error) {
       if (!(error instanceof TwentyError)) throw error;
       if (error.codes.some((c) => c.startsWith('TWO_FACTOR'))) throw errors.twoFactor();
-      if (error.kind === 'unreachable' || error.codes.includes('INTERNAL_SERVER_ERROR')) {
-        throw errors.twentyDown();
+      // Only a refusal of the password itself may be blamed on the password.
+      if (passwordAccepted || error.kind === 'unreachable' || error.codes.includes('INTERNAL_SERVER_ERROR')) {
+        throw error;
       }
       throw errors.wrongLogin();
     }
@@ -222,8 +225,9 @@ export class TwentyClient implements Twenty {
       const response = await fetch(new URL(path, this.config.TWENTY_URL), {
         method: 'POST',
         headers: {
+          // No Origin header: Twenty refuses sign-ins whose Origin differs from
+          // the address used, and in Docker that is server:3000.
           'content-type': 'application/json',
-          origin: this.origin,
           ...(signingIn ? {} : { authorization: `Bearer ${token ?? this.config.TWENTY_API_KEY}` }),
         },
         body: JSON.stringify({ query, variables }),

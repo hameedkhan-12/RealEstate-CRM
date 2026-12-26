@@ -1,0 +1,34 @@
+const plain = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
+const short = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 });
+
+// Prices the way agents say them: 2.5 crore, 85 lakh.
+export const pkr = (rupees: number | null): string => {
+  if (rupees === null) return 'Price on request';
+  if (rupees >= 10_000_000) return `Rs ${short.format(rupees / 10_000_000)} crore`;
+  if (rupees >= 100_000) return `Rs ${short.format(rupees / 100_000)} lakh`;
+  return `Rs ${plain.format(rupees)}`;
+};
+export const exactPkr = (rupees: number) => `Rs ${plain.format(rupees)}`;
+
+// "SITE_VISIT_DONE" -> "Site visit done"
+export const label = (value: string) => {
+  const words = value.toLowerCase().replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+export const timeLeft = (until: string, now = Date.now()): string => {
+  const minutes = Math.floor((new Date(until).getTime() - now) / 60_000);
+  if (minutes < 0) return 'expired';
+  if (minutes < 60) return `${minutes} min left`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min left`;
+};
+
+export const when = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+
+// ISO time to the local value a datetime-local input expects.
+export const toInput = (iso: string | null) => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
