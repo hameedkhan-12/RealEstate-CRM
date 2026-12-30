@@ -31,8 +31,26 @@ if (failed) process.exit(1);
 await check('read units', () => twenty.listUnits(), deploy);
 await check('read projects', () => twenty.listProjects(), deploy);
 await check('read leads', () => twenty.listOpenLeads(null), deploy);
+await check('read notes', () => twenty.listNotes(randomUUID()), deploy);
+await check('read team members', () => twenty.listMembers(), deploy);
 await check('read site visits', () => twenty.listVisits(null, new Date()), deploy);
-for (const type of ['Unit', 'Booking', 'Person', 'Opportunity', 'SiteVisit']) {
+const FIELDS = [
+  ['units', 'Unit', ['status', 'holdExpiresAt', 'price', 'unitType', 'projectId', 'towerId']],
+  ['bookings', 'Booking', ['status', 'bookingDate', 'tokenAmount', 'totalPrice', 'unitId', 'opportunityId', 'personId']],
+  ['opportunities', 'Opportunity', [
+    'pipelineStage', 'temperature', 'nextFollowUpAt', 'lostReason', 'leadSource', 'budget', 'interestedUnitType',
+    'lastContactedAt', 'interestedProjectId', 'ownerId',
+  ]],
+  ['siteVisits', 'SiteVisit', ['scheduledAt', 'status', 'outcome', 'opportunityId', 'personId', 'projectId', 'assignedAgentId']],
+] as const;
+for (const [plural, type, fields] of FIELDS) {
+  await check(`fields of ${type}`, async () => {
+    const found = await Promise.all(fields.map((f) => twenty.hasField(plural, type, f)));
+    const missing = fields.filter((_, i) => !found[i]);
+    if (missing.length) throw new Error(`missing ${missing.join(', ')}`);
+  }, deploy);
+}
+for (const type of ['Unit', 'Booking', 'Person', 'Opportunity', 'SiteVisit', 'Note', 'NoteTarget']) {
   await check(`write ${type}`, async () => {
     if (!(await twenty.mayUpdate(type))) throw new TwentyError('refused', 'not allowed');
   }, `Give the key the "BFF Service" role. ${deploy}`);

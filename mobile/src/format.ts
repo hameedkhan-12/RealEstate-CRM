@@ -14,6 +14,7 @@ export const exactPkr = (rupees: number) => `Rs ${plain.format(rupees)}`;
 
 // "SITE_VISIT_DONE" -> "Site visit done"
 export const label = (value: string) => {
+  if (value === 'WHATSAPP') return 'WhatsApp';
   const words = value.toLowerCase().replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
@@ -27,6 +28,11 @@ export const timeLeft = (until: string, now = Date.now()): string => {
 
 export const when = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+
+// 2026-12-30 -> 30 Dec 2026, without shifting the day by time zone.
+export const onDate = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+export const todayInput = () => toInput(new Date().toISOString()).slice(0, 10);
 
 // ISO time to the local value a datetime-local input expects.
 export const toInput = (iso: string | null) => {

@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { api, type Lead, type Me, type Unit } from './api';
-import { exactPkr, label, pkr, timeLeft } from './format';
-import { Badge, Problem, Sheet, useAction, useLive } from './ui';
+import { label, pkr, timeLeft } from './format';
+import { Badge, Problem, Rupees, Sheet, useAction, useLive } from './ui';
 
 const about = (u: Unit) =>
   [
@@ -15,11 +15,15 @@ const about = (u: Unit) =>
 
 const place = (u: Unit) => [u.project?.name, u.tower?.name].filter(Boolean).join(' · ');
 
+// What a buyer needs to know, ready to send.
+const offer = (u: Unit) => [`*${u.name}*`, place(u), about(u), pkr(u.price)].filter(Boolean).join('\n');
+
 export const Units = ({ me }: { me: Me }) => {
   const { data: units, error, refresh } = useLive(api.units);
   const [search, setSearch] = useState('');
   const [project, setProject] = useState('');
   const [type, setType] = useState('');
+  const [max, setMax] = useState('');
   const [onlyAvailable, setOnlyAvailable] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -33,6 +37,7 @@ export const Units = ({ me }: { me: Me }) => {
       (!onlyAvailable || u.status === 'AVAILABLE' || u.reservation?.mine) &&
       (!project || u.project?.id === project) &&
       (!type || u.unitType === type) &&
+      (!max || (u.price !== null && u.price <= Number(max))) &&
       (!text || `${u.name} ${place(u)}`.toLowerCase().includes(text)),
   );
   const open = units.find((u) => u.id === openId);
@@ -48,6 +53,10 @@ export const Units = ({ me }: { me: Me }) => {
         <select aria-label="Unit type" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">All types</option>
           {types.map((t) => <option key={t} value={t}>{label(t)}</option>)}
+        </select>
+        <select className="full" aria-label="Highest price" value={max} onChange={(e) => setMax(e.target.value)}>
+          <option value="">Any price</option>
+          {[5, 10, 20, 30, 50, 100].map((m) => <option key={m} value={m * 1e6}>Up to {pkr(m * 1e6)}</option>)}
         </select>
         <label className="check">
           <input type="checkbox" checked={onlyAvailable} onChange={(e) => setOnlyAvailable(e.target.checked)} />
@@ -99,6 +108,9 @@ const UnitSheet = ({ unit, me, onClose, onChanged }: SheetProps) => {
           {held.status === 'CONFIRMED' && ' · booking confirmed'}
         </p>
       )}
+      <a className="button secondary" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(offer(unit))}`}>
+        Share on WhatsApp
+      </a>
       <Problem text={error} />
       {unit.status === 'AVAILABLE' && (
         <button disabled={busy} onClick={() => act(() => api.hold(unit.id))}>
@@ -172,11 +184,3 @@ const BookForm = ({ unit, reservationId, busy, submit }: BookProps) => {
     </form>
   );
 };
-
-const Rupees = ({ label: text, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
-  <label>{text}
-    <input required inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} />
-    {/* Spelled out, because one zero too many is easy to miss. */}
-    {value && <small>{exactPkr(Number(value))} · {pkr(Number(value))}</small>}
-  </label>
-);

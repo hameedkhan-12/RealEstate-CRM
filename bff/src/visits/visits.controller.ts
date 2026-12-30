@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { Me } from '../auth/auth.http.js';
 import { errors } from '../errors.js';
+import { NotifyService } from '../notify/notify.service.js';
 import { LEAD_STAGES, TWENTY, VISIT_OUTCOMES, type Member, type Twenty, type Visit } from '../twenty/types.js';
 import { parse } from '../validate.js';
 
@@ -31,7 +32,10 @@ const change = z.union([
 export class VisitsController {
   private readonly logger = new Logger('Visits');
 
-  constructor(@Inject(TWENTY) private readonly twenty: Twenty) {}
+  constructor(
+    @Inject(TWENTY) private readonly twenty: Twenty,
+    @Inject(NotifyService) private readonly notify: NotifyService,
+  ) {}
 
   @Get('projects')
   projects() {
@@ -68,6 +72,11 @@ export class VisitsController {
       // A manager schedules for the lead's owner.
       agentId: lead.owner?.id ?? me.id,
     });
+    if (lead.owner && lead.owner.id !== me.id && !existing) {
+      void this.notify.toMember(lead.owner.id, {
+        title: 'New site visit for you', body: lead.person?.name || lead.name, tab: 'visits',
+      });
+    }
     await this.moveLead(leadId, 'SITE_VISIT_SCHEDULED');
     return this.twenty.getVisit(id);
   }

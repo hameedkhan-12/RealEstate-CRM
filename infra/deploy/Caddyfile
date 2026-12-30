@@ -1,0 +1,10 @@
+# Caddy gets and renews the https certificates by itself.
+{$CRM_DOMAIN} {
+	encode gzip
+	reverse_proxy server:3000
+}
+
+{$APP_DOMAIN} {
+	encode gzip
+	reverse_proxy bff:4000
+}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { api, type Me, type Reservation } from './api';
 import { exactPkr, timeLeft } from './format';
+import { PaymentsSheet } from './Payments';
 import { Badge, Problem, useAction, useLive } from './ui';
 
 const NAMES: Record<Reservation['status'], string> = {
@@ -13,21 +14,37 @@ const NAMES: Record<Reservation['status'], string> = {
   CANCELLED: 'Cancelled',
 };
 
-export const Bookings = ({ me }: { me: Me }) => {
+export const Bookings = ({ me, openId }: { me: Me; openId: string | undefined }) => {
   const { data, error, refresh } = useLive(api.reservations);
+  const [paymentsId, setPaymentsId] = useState<string | null>(null);
+  const [show, setShow] = useState<'active' | 'ended'>('active');
   if (!data) return error ? <Problem text={error} /> : <p className="empty">Loading bookings…</p>;
+  const ended = (r: Reservation) => ['RELEASED', 'EXPIRED', 'CANCELLED'].includes(r.status);
+  // The one opened from Home comes first.
+  const shown = data.filter((r) => ended(r) === (show === 'ended'))
+    .sort((a, b) => Number(b.id === openId) - Number(a.id === openId));
+  const paying = data.find((r) => r.id === paymentsId);
   return (
     <>
       <Problem text={error} />
-      {data.length === 0 && <p className="empty">No holds or bookings yet. Hold a unit from the Units tab.</p>}
+      <select className="wide" aria-label="Show" value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
+        <option value="active">Holds and bookings</option>
+        <option value="ended">Released, expired and cancelled</option>
+      </select>
+      {shown.length === 0 && (
+        <p className="empty">{show === 'ended' ? 'Nothing here yet.' : 'No holds or bookings yet. Hold a unit from the Units tab.'}</p>
+      )}
       <ul className="cards">
-        {data.map((r) => <Item key={r.id} r={r} me={me} onChanged={refresh} />)}
+        {shown.map((r) => <Item key={r.id} r={r} me={me} onChanged={refresh} onPayments={() => setPaymentsId(r.id)} />)}
       </ul>
+      {paying && <PaymentsSheet key={paying.id} booking={paying} me={me} onClose={() => setPaymentsId(null)} />}
     </>
   );
 };
 
-const Item = ({ r, me, onChanged }: { r: Reservation; me: Me; onChanged: () => Promise<void> }) => {
+type ItemProps = { r: Reservation; me: Me; onChanged: () => Promise<void>; onPayments: () => void };
+
+const Item = ({ r, me, onChanged, onPayments }: ItemProps) => {
   const { busy, error, run } = useAction();
   const [reason, setReason] = useState<string | null>(null);
   const act = (action: () => Promise<unknown>) => run(() => action().finally(onChanged));
@@ -51,6 +68,7 @@ const Item = ({ r, me, onChanged }: { r: Reservation; me: Me; onChanged: () => P
       {manager && r.status === 'PENDING' && (
         <button disabled={busy} onClick={() => act(() => api.confirm(r.id))}>Confirm booking</button>
       )}
+      {r.status === 'CONFIRMED' && <button onClick={onPayments}>Payments</button>}
       {manager && (r.status === 'PENDING' || r.status === 'CONFIRMED') && (
         reason === null ? (
           <button className="secondary" onClick={() => setReason('')}>Cancel booking…</button>

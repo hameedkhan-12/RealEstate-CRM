@@ -9,7 +9,7 @@ export default defineRole({
   universalIdentifier: ROLES.bffService.role,
   label: 'BFF Service',
   description:
-    'For the sales app API key. Reads all records; writes bookings, unit status, leads, buyers and site visits. No deletes, no settings.',
+    'For the sales app API key. Reads all records; writes bookings, unit status, leads, buyers, site visits and notes. No deletes, no settings.',
   icon: 'IconApi',
   ...MEMBER_ROLE_BASE,
   canBeAssignedToUsers: false,
@@ -22,6 +22,8 @@ export default defineRole({
       grant(OBJ.opportunity, { create: true, update: true }),
       grant(OBJ.unit, { update: true }),
       grant(OBJ.siteVisit, { create: true, update: true }),
+      grant(OBJ.note, { create: true, update: true }),
+      grant(OBJ.noteTarget, { create: true, update: true }),
     ],
   },
 });

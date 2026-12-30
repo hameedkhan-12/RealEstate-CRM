@@ -10,7 +10,7 @@ import type { Config } from '../src/config/config.js';
 import { errors } from '../src/errors.js';
 import { TwentyError } from '../src/twenty/twenty.client.js';
 import type {
-  BookingRecord, Lead, LeadChanges, Member, NewLead, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
+  BookingRecord, Lead, LeadChanges, LeadNote, Member, NewLead, NewVisit, Role, Twenty, TwentyUnit, UnitStatus, Visit,
   VisitChanges,
 } from '../src/twenty/types.js';
 
@@ -24,6 +24,7 @@ export class FakeTwenty implements Twenty {
   bookings = new Map<string, BookingRecord>();
   projects = new Map<string, { id: string; name: string }>();
   visits = new Map<string, Visit>();
+  notes = new Map<string, LeadNote & { leadId: string }>();
   down = false;
   leadWritesFail = false;
   writes = 0;
@@ -31,7 +32,7 @@ export class FakeTwenty implements Twenty {
   private up() {
     if (this.down) throw new TwentyError('unreachable', 'down');
   }
-  async login(email: string, password: string) {
+  async login(email: string, password: string, _code?: string) {
     this.up();
     const member = this.members.get(email);
     if (!member || password !== 'right') throw errors.wrongLogin();
@@ -40,6 +41,9 @@ export class FakeTwenty implements Twenty {
   async memberExists(id: string) {
     this.up();
     return [...this.members.values()].some((m) => m.id === id);
+  }
+  async listMembers() {
+    return [...this.members.values()].map(({ id, name }) => ({ id, name }));
   }
   async listUnits() {
     this.up();
@@ -79,12 +83,28 @@ export class FakeTwenty implements Twenty {
     const owner = [...this.members.values()].find((m) => m.id === l.ownerId)!;
     this.leads.set(l.id, {
       id: l.id, name: l.name, stage: 'NEW_LEAD', temperature: l.temperature, nextFollowUpAt: null, lostReason: null,
+      source: l.source, budgetMicros: null, unitTypes: [], lastContactedAt: null,
+      project: this.projects.get(l.projectId ?? '') ?? null,
       owner: { id: owner.id, name: owner.name }, person: { id: l.personId, ...this.people.get(l.personId)! },
     });
   }
-  async updateLead(id: string, changes: LeadChanges) {
+  async updateLead(id: string, { ownerId, projectId, ...changes }: LeadChanges) {
     if (this.leadWritesFail) throw new TwentyError('unreachable', 'down');
-    Object.assign(this.leads.get(id)!, changes);
+    const lead = this.leads.get(id)!;
+    Object.assign(lead, changes);
+    if (ownerId) lead.owner = this.member(ownerId);
+    if (projectId !== undefined) lead.project = this.projects.get(projectId ?? '') ?? null;
+  }
+  private member(id: string) {
+    return [...this.members.values()].map((m) => ({ id: m.id, name: m.name })).find((m) => m.id === id) ?? null;
+  }
+  async listNotes(leadId: string) {
+    return [...this.notes.values()].filter((n) => n.leadId === leadId).reverse()
+      .map(({ leadId: _, ...note }) => note);
+  }
+  async saveNote(leadId: string, note: Omit<LeadNote, 'createdAt'>) {
+    this.up();
+    this.notes.set(note.id, { createdAt: new Date().toISOString(), ...this.notes.get(note.id), ...note, leadId });
   }
   async listProjects() {
     return [...this.projects.values()];
@@ -107,8 +127,8 @@ export class FakeTwenty implements Twenty {
       agent: [...this.members.values()].find((m) => m.id === v.agentId) ?? null,
     });
   }
-  async updateVisit(id: string, changes: VisitChanges) {
-    Object.assign(this.visits.get(id)!, changes);
+  async updateVisit(id: string, { agentId, ...changes }: VisitChanges) {
+    Object.assign(this.visits.get(id)!, changes, agentId ? { agent: this.member(agentId) } : {});
   }
 }
 
@@ -121,11 +141,12 @@ export const start = async (overrides: Partial<Config> = {}) => {
   url.pathname = `/${name}`;
 
   const twenty = new FakeTwenty();
-  const { app, db, sync } = await createApp(
+  const { app, db, sync, reminders } = await createApp(
     {
       PORT: 0, DATABASE_URL: url.href, TWENTY_URL: 'http://twenty.invalid', TWENTY_API_KEY: 'x',
       SESSION_HOURS: 12, COOKIE_SECURE: false, TRUST_PROXY_HOPS: 0, HOLD_HOURS: 24,
-      MAX_HOLDS_PER_AGENT: 3, STATIC_DIR: '', ...overrides,
+      MAX_HOLDS_PER_AGENT: 3, STATIC_DIR: '',
+      VAPID_PUBLIC_KEY: '', VAPID_PRIVATE_KEY: '', VAPID_SUBJECT: '', ...overrides,
     },
     twenty,
   );
@@ -143,7 +164,7 @@ export const start = async (overrides: Partial<Config> = {}) => {
   };
 
   return {
-    db, sync, twenty,
+    app, db, sync, reminders, twenty,
     anonymous: client(),
     addUnit(status: UnitStatus = 'AVAILABLE') {
       const id = randomUUID();
@@ -157,6 +178,7 @@ export const start = async (overrides: Partial<Config> = {}) => {
       const id = randomUUID();
       twenty.leads.set(id, {
         id, name: 'Lead', stage: 'NEW_LEAD', temperature: null, nextFollowUpAt: null, lostReason: null,
+        source: null, budgetMicros: null, unitTypes: [], lastContactedAt: null, project: null,
         owner: { id: owner.id, name: owner.name }, person,
       });
       return id;

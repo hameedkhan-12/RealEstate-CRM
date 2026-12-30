@@ -1,11 +1,11 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 
 import type { Config } from '../config/config.js';
 import { errors } from '../errors.js';
 import type {
-  BookingRecord, Lead, LeadChanges, Member, NewLead, NewVisit, Role, Twenty, TwentyUnit, UnitStatus,
+  BookingRecord, Lead, LeadChanges, LeadNote, Member, NewLead, NewVisit, Role, Twenty, TwentyUnit, UnitStatus,
   Visit, VisitChanges,
 } from './types.js';
 
@@ -14,6 +14,7 @@ const SALES_AGENT = '039bb981-1da0-4cdf-a561-cbfe9ce2a610';
 const SALES_MANAGER = '0420e2c9-ff2d-4041-971a-78a201bfbae2';
 
 const CURRENCY = 'PKR';
+const CURRENCY_FIELDS = ['price', 'budget', 'tokenAmount', 'totalPrice'];
 const PAGE = 100;
 const MAX_PAGES = 50;
 
@@ -38,6 +39,7 @@ const UNIT_FIELDS = `id name status unitType floor bedrooms areaSqft facing
 const PERSON_FIELDS = `id name { firstName lastName } phones { primaryPhoneNumber primaryPhoneCallingCode }`;
 
 const LEAD_FIELDS = `id name pipelineStage temperature nextFollowUpAt lostReason
+  leadSource budget { amountMicros } interestedUnitType lastContactedAt interestedProject { id name }
   owner { id name { firstName lastName } }
   pointOfContact { ${PERSON_FIELDS} }`;
 
@@ -76,6 +78,11 @@ const toLead = (n: Json): Lead => ({
   temperature: n.temperature ?? null,
   nextFollowUpAt: n.nextFollowUpAt ?? null,
   lostReason: n.lostReason ?? null,
+  source: n.leadSource ?? null,
+  budgetMicros: n.budget?.amountMicros == null ? null : Number(n.budget.amountMicros),
+  unitTypes: n.interestedUnitType ?? [],
+  lastContactedAt: n.lastContactedAt ?? null,
+  project: n.interestedProject ?? null,
   owner: toMember(n.owner),
   person: toPerson(n.pointOfContact),
 });
@@ -92,6 +99,14 @@ const toVisit = (n: Json): Visit => ({
   agent: toMember(n.assignedAgent),
 });
 
+// The same input always gives the same id, so a repeated save updates.
+export const idFrom = (text: string) => {
+  const b = createHash('sha256').update(text).digest().subarray(0, 16);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  return b.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+};
+
 export class TwentyClient implements Twenty {
   private readonly origin: string;
 
@@ -101,7 +116,7 @@ export class TwentyClient implements Twenty {
     this.origin = (config.TWENTY_PUBLIC_URL ?? config.TWENTY_URL).replace(/\/+$/, '');
   }
 
-  async login(email: string, password: string): Promise<Member> {
+  async login(email: string, password: string, code?: string): Promise<Member> {
     let userToken: string;
     let passwordAccepted = false;
     try {
@@ -112,16 +127,9 @@ export class TwentyClient implements Twenty {
           }
         }`, { email, password, origin: this.origin });
       passwordAccepted = true;
-      const second = await this.call('/metadata', `
-        mutation Tokens($loginToken: String!, $origin: String!) {
-          getAuthTokensFromLoginToken(loginToken: $loginToken, origin: $origin) {
-            tokens { accessOrWorkspaceAgnosticToken { token } }
-          }
-        }`, { loginToken: first.getLoginTokenFromCredentials.loginToken.token, origin: this.origin });
-      userToken = second.getAuthTokensFromLoginToken.tokens.accessOrWorkspaceAgnosticToken.token;
+      userToken = await this.userToken(first.getLoginTokenFromCredentials.loginToken.token, code);
     } catch (error) {
       if (!(error instanceof TwentyError)) throw error;
-      if (error.codes.some((c) => c.startsWith('TWO_FACTOR'))) throw errors.twoFactor();
       // Only a refusal of the password itself may be blamed on the password.
       if (passwordAccepted || error.kind === 'unreachable' || error.codes.includes('INTERNAL_SERVER_ERROR')) {
         throw error;
@@ -144,6 +152,45 @@ export class TwentyClient implements Twenty {
         : has(SALES_AGENT) ? 'AGENT' : null;
     if (!member || !role) throw errors.noAccess();
     return { id: member.id, name: fullName(member.name) || email, role };
+  }
+
+  private async userToken(loginToken: string, code: string | undefined): Promise<string> {
+    const origin = this.origin;
+    try {
+      const data = await this.call('/metadata', `
+        mutation Tokens($loginToken: String!, $origin: String!) {
+          getAuthTokensFromLoginToken(loginToken: $loginToken, origin: $origin) {
+            tokens { accessOrWorkspaceAgnosticToken { token } }
+          }
+        }`, { loginToken, origin });
+      return data.getAuthTokensFromLoginToken.tokens.accessOrWorkspaceAgnosticToken.token;
+    } catch (error) {
+      const codes = error instanceof TwentyError ? error.codes : [];
+      if (codes.includes('TWO_FACTOR_AUTHENTICATION_PROVISION_REQUIRED')) throw errors.twoFactorSetup();
+      if (!codes.includes('TWO_FACTOR_AUTHENTICATION_VERIFICATION_REQUIRED')) throw error;
+      if (!code) throw errors.twoFactor();
+    }
+    try {
+      const data = await this.call('/metadata', `
+        mutation Code($loginToken: String!, $otp: String!, $origin: String!) {
+          getAuthTokensFromOTP(loginToken: $loginToken, otp: $otp, origin: $origin) {
+            tokens { accessOrWorkspaceAgnosticToken { token } }
+          }
+        }`, { loginToken, otp: code, origin });
+      return data.getAuthTokensFromOTP.tokens.accessOrWorkspaceAgnosticToken.token;
+    } catch (error) {
+      if (error instanceof TwentyError && error.kind === 'refused' && !error.codes.includes('INTERNAL_SERVER_ERROR')) {
+        throw errors.wrongCode();
+      }
+      throw error;
+    }
+  }
+
+  async listMembers(): Promise<{ id: string; name: string }[]> {
+    const nodes = await this.all('workspaceMembers', 'WorkspaceMember', 'id name { firstName lastName }', {}, [
+      { createdAt: 'AscNullsLast' },
+    ]);
+    return nodes.map((n) => toMember(n)!);
   }
 
   async memberExists(id: string): Promise<boolean> {
@@ -226,8 +273,29 @@ export class TwentyClient implements Twenty {
     });
   }
 
-  async updateLead(id: string, { stage, ...rest }: LeadChanges): Promise<void> {
-    await this.update('Opportunity', id, { ...rest, ...(stage ? { pipelineStage: stage } : {}) });
+  async updateLead(id: string, change: LeadChanges): Promise<void> {
+    const { stage, budgetMicros, unitTypes, projectId, ...rest } = change;
+    await this.update('Opportunity', id, {
+      ...rest,
+      ...(stage && { pipelineStage: stage }),
+      ...(budgetMicros !== undefined && { budget: { amountMicros: budgetMicros, currencyCode: CURRENCY } }),
+      ...(unitTypes && { interestedUnitType: unitTypes }),
+      ...(projectId !== undefined && { interestedProjectId: projectId }),
+    });
+  }
+
+  async listNotes(leadId: string): Promise<LeadNote[]> {
+    const nodes = await this.all('noteTargets', 'NoteTarget', 'id note { id title createdAt bodyV2 { markdown } }', {
+      targetOpportunityId: { eq: leadId },
+    }, [{ createdAt: 'DescNullsLast' }]);
+    return nodes.flatMap(({ note }) => (note
+      ? [{ id: note.id, title: note.title ?? '', text: note.bodyV2?.markdown ?? '', createdAt: note.createdAt }]
+      : []));
+  }
+
+  async saveNote(leadId: string, { id, title, text }: Omit<LeadNote, 'createdAt'>): Promise<void> {
+    await this.upsert('Note', { id, title, bodyV2: { markdown: text } });
+    await this.upsert('NoteTarget', { id: idFrom(`target:${id}`), noteId: id, targetOpportunityId: leadId });
   }
 
   async listProjects(): Promise<{ id: string; name: string }[]> {
@@ -255,8 +323,27 @@ export class TwentyClient implements Twenty {
     });
   }
 
-  async updateVisit(id: string, { notes, ...rest }: VisitChanges): Promise<void> {
-    await this.update('SiteVisit', id, { ...rest, ...(notes === undefined ? {} : { notes: { markdown: notes } }) });
+  async updateVisit(id: string, { notes, agentId, ...rest }: VisitChanges): Promise<void> {
+    await this.update('SiteVisit', id, {
+      ...rest,
+      ...(agentId && { assignedAgentId: agentId }),
+      ...(notes === undefined ? {} : { notes: { markdown: notes } }),
+    });
+  }
+
+  // Used by check.ts. Twenty answers null for a field that does not exist, so
+  // reading proves nothing; filtering on it is refused.
+  async hasField(plural: string, type: string, field: string): Promise<boolean> {
+    const empty = { is: 'NULL' };
+    try {
+      await this.call('/graphql', `
+        query Has($filter: ${type}FilterInput) { ${plural}(filter: $filter, first: 1) { edges { node { id } } } }`,
+        { filter: { [field]: CURRENCY_FIELDS.includes(field) ? { amountMicros: empty } : empty } });
+      return true;
+    } catch (error) {
+      if (error instanceof TwentyError && error.message.includes(`"${field}" field`)) return false;
+      throw error;
+    }
   }
 
   // Used by check.ts. Tries to update a record that does not exist.

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { exactPkr, pkr } from './format';
+
 const REFRESH_MS = 20_000;
 
 // Loads data, refreshes it while the app is on screen, and keeps showing the
 // last good copy if a refresh fails.
-export const useLive = <T,>(load: () => Promise<T>) => {
+export const useLive = <T,>(load: () => Promise<T>, every = REFRESH_MS) => {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
@@ -26,14 +28,14 @@ export const useLive = <T,>(load: () => Promise<T>) => {
       if (document.visibilityState === 'visible') void refresh();
     };
     void refresh();
-    const timer = setInterval(whenVisible, REFRESH_MS);
+    const timer = setInterval(whenVisible, every);
     document.addEventListener('visibilitychange', whenVisible);
     return () => {
       latest.current++;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', whenVisible);
     };
-  }, [refresh]);
+  }, [refresh, every]);
 
   return { data, error, refresh };
 };
@@ -87,3 +89,22 @@ export const ContactButtons = ({ phone }: { phone: string | null | undefined }) 
       <a className="button secondary" target="_blank" rel="noreferrer" href={`https://wa.me/${phone.replace(/\D/g, '')}`}>WhatsApp</a>
     </p>
   ) : null;
+
+type RupeesProps = { label: string; value: string; onChange: (v: string) => void; optional?: boolean };
+
+export const Rupees = ({ label: text, value, onChange, optional = false }: RupeesProps) => (
+  <label>{text}
+    <input required={!optional} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))} />
+    {/* Spelled out, because one zero too many is easy to miss. */}
+    {value && <small>{exactPkr(Number(value))} · {pkr(Number(value))}</small>}
+  </label>
+);
+
+// crypto.randomUUID is missing on phones that open the app without https.
+export const newId = () => {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+};

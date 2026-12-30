@@ -65,4 +65,49 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX session_expires ON session (expires_at);
   `,
+  `
+  -- Payment plan of a booking: what is due when. The token is not part of it,
+  -- so the amounts add up to total price minus token.
+  CREATE TABLE installment (
+    reservation_id uuid NOT NULL REFERENCES reservation (id),
+    seq            integer NOT NULL,
+    label          text NOT NULL,
+    due_on         date NOT NULL,
+    amount_micros  bigint NOT NULL CHECK (amount_micros > 0),
+    PRIMARY KEY (reservation_id, seq)
+  );
+
+  -- Money received after the token. Never deleted: a mistake is voided.
+  CREATE TABLE payment (
+    id             uuid PRIMARY KEY,
+    reservation_id uuid NOT NULL REFERENCES reservation (id),
+    amount_micros  bigint NOT NULL CHECK (amount_micros > 0),
+    paid_on        date NOT NULL,
+    method         text NOT NULL,
+    reference      text NOT NULL DEFAULT '',
+    recorded_by    text NOT NULL,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    voided_at      timestamptz,
+    voided_by      text,
+    void_reason    text
+  );
+  CREATE INDEX payment_reservation ON payment (reservation_id);
+
+  -- One row per phone or browser that allowed notifications.
+  CREATE TABLE push_subscription (
+    endpoint   text PRIMARY KEY,
+    member_id  uuid NOT NULL,
+    role       text NOT NULL CHECK (role IN ('AGENT','MANAGER')),
+    p256dh     text NOT NULL,
+    auth       text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  );
+  CREATE INDEX push_subscription_member ON push_subscription (member_id);
+
+  -- Keeps a reminder from being sent twice, also by two copies of the BFF.
+  CREATE TABLE reminder_sent (
+    key text PRIMARY KEY,
+    at  timestamptz NOT NULL DEFAULT now()
+  );
+  `,
 ];

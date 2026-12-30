@@ -1,4 +1,4 @@
-# Handoff: sales app, 26 December 2026
+# Handoff: sales app, 30 December 2026
 
 Written on the office PC for the Claude Code session on the home PC, where the
 real Twenty workspace is. Delete this file, and its mention in `CLAUDE.md`, once
@@ -9,9 +9,12 @@ everything below is tested and merged.
 Branch `feat/site-visits` holds all the work and is not merged. It includes
 `feat/safe-unit-booking`, which needs no pull request of its own.
 
-Built: sign-in with Twenty accounts, unit list, holds and bookings with manager
-approval, leads (list, update, add with duplicate check), site visits, and
-`infra/local/sales-app.ps1` (backup, start, restore).
+`sales-app.ps1 start` checks the key's permissions and every field the app needs
+before starting. Twenty answers empty, not an error, for fields that don't exist, so
+trust that check rather than a screen that merely loads.
+
+The sales app is feature complete; the main `README.md` lists what it does. Try it
+with test data first: `cd bff`, `npm run demo`.
 
 ## Do next, on the home PC
 
@@ -21,7 +24,8 @@ changes the real workspace.
 1. In `infra\local`, with Twenty running:
    `powershell -ExecutionPolicy Bypass -File .\sales-app.ps1 backup`
 2. In WSL, in `twenty-app`: `twenty app plan`. Expected: the new **BFF Service**
-   role, and Sales Agent and Sales Manager losing write access to bookings.
+   role (it may now also write notes), and Sales Agent and Sales Manager losing
+   write access to bookings.
    **Stop if anything is deleted** or other things change.
 3. `twenty app apply`
 4. In Twenty: Settings → API keys → new key with the role **BFF Service**.
@@ -33,7 +37,14 @@ changes the real workspace.
    - Agent: add a lead; adding the same phone number again is refused.
    - Agent: schedule a visit from the lead and record its result. The lead's stage
      moves to "Site visit scheduled", then "Site visit done".
-   - Open it on a phone on the same Wi-Fi.
+   - Agent: log a call on a lead. The note appears on the opportunity in Twenty, and
+     **Last contacted** is set.
+   - Manager: give the lead to another agent. **Owner** changes in Twenty.
+   - Manager: make a payment plan on the confirmed booking and record a payment.
+   - On this PC, turn on notifications from Home as an agent, then assign that agent
+     a lead from another browser signed in as manager.
+   - Open it on a phone on the same Wi-Fi. Notifications and offline reading don't
+     work there without https.
 7. When all of it works, open a pull request to `main`. The user merges.
 
 ## Not tested yet
@@ -42,11 +53,16 @@ changes the real workspace.
 - Signing in as a real Sales Agent or Sales Manager. Only an admin was tried.
 - The lead's stage moving after a visit, against a real Twenty. The office test
   workspace lacked those stages; the automated tests cover it with a fake Twenty.
-- Real phones.
+- Real phones, and a notification actually arriving on one. Sending is tested only
+  with a stand-in for Google's and Apple's services.
+- Two-factor sign-in against a real Twenty. Written from Twenty 2.75.0's own code
+  and tested with a fake server.
+- `infra/deploy` on a real server. The scripts and settings were checked on a PC.
 
 ## Tested on the office PC
 
-- Automated tests: 52 in `bff`, 4 in `mobile`, 4 in `twenty-app`.
+- Automated tests: 73 in `bff`, 7 in `mobile`, 4 in `twenty-app`.
+- Every screen in Chrome with the demo data, including reading offline.
 - Against a real Twenty 2.75.0 whose fields were made by hand: every read and
   write the BFF makes, using a key with the BFF Service permissions.
 - The built Docker image: add lead, duplicate refused, hold, book, confirm, copied
@@ -69,7 +85,8 @@ BFF log: `docker compose --profile app logs bff`
 Defaults chosen without confirmation:
 
 - Holds last 24 hours, at most 3 per agent (`.env`). Managers confirm bookings.
-- Whoever adds a lead owns it. Reassigning is done in Twenty.
+- Whoever adds a lead owns it. Managers can reassign it in the app.
+- Payments are recorded by managers only, and are not copied to Twenty.
 - The duplicate message names the agent who has the buyer.
 
 Also check with them: older `.sql` backups made in Windows PowerShell may have
@@ -77,6 +94,7 @@ damaged Urdu text.
 
 ## Later
 
-Follow-up reminders, assigning leads in the app, offline use, two-factor sign-in.
-HTTPS hosting is required before agents use it for real: passwords are sent
-unencrypted until then.
+- Connect lead sources (Meta ads, website) and WhatsApp messages, in Twenty.
+- Show payments in Twenty, if the office wants them there.
+- HTTPS hosting (`infra/deploy`) is required before agents use the app for real:
+  passwords are sent unencrypted until then.

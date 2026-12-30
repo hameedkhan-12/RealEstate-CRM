@@ -80,6 +80,13 @@ if ($Action -eq 'start') {
 
   Write-Host 'Building (a few minutes the first time)...'
   Invoke-Compose build bff
+  if (-not ($lines -match '^VAPID_PUBLIC_KEY=\S')) {
+    $keys = @(Invoke-Compose run --rm --no-deps -T bff node dist/vapid.js) -match '^VAPID_'
+    if ($keys.Count -ne 2) { throw 'Could not create the notification keys.' }
+    $lines = @($lines -notmatch '^VAPID_') + 'VAPID_SUBJECT=https://example.com' + $keys
+    [IO.File]::WriteAllLines($envFile, [string[]]$lines)
+    Write-Host 'Created keys for phone notifications in .env'
+  }
   Wait-Twenty
   Write-Host 'Checking the API key...'
   try { Invoke-Compose run --rm --no-deps bff node dist/check.js }

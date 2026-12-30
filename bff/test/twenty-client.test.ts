@@ -57,3 +57,24 @@ describe('signing in to Twenty', () => {
     expect(await code(client.login('a@example.com', 'pw'))).toBe('NO_ACCESS');
   });
 });
+
+describe('two-factor sign-in', () => {
+  const needed = fails('Two factor authentication verification required', 'FORBIDDEN');
+  (needed.errors[0]!.extensions as Record<string, string>).subCode = 'TWO_FACTOR_AUTHENTICATION_VERIFICATION_REQUIRED';
+  const otp = { data: { getAuthTokensFromOTP: step2.data.getAuthTokensFromLoginToken } };
+
+  it('asks for the code, then accepts it', async () => {
+    const first = await clientWith(step1, needed);
+    expect(await code(first.client.login('a@example.com', 'pw'))).toBe('TWO_FACTOR');
+    server!.close();
+    const { client } = await clientWith(step1, needed, otp, roles(AGENT));
+    expect((await client.login('a@example.com', 'pw', '123456')).id).toBe('m1');
+  });
+
+  it('counts a wrong code like a wrong password', async () => {
+    const { client } = await clientWith(step1, needed, fails('Invalid OTP', 'FORBIDDEN'));
+    const error = await client.login('a@example.com', 'pw', '000000').catch((e) => e);
+    expect(error.getResponse().code).toBe('WRONG_CODE');
+    expect(error.getStatus()).toBe(401);
+  });
+});

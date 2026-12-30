@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 
 import { api, type Lead, type Me, type Visit, type VisitChange } from './api';
 import { groupVisits, label, toInput, when } from './format';
-import { Badge, ContactButtons, Problem, Sheet, useAction, useLive } from './ui';
+import { Badge, ContactButtons, newId, Problem, Sheet, useAction, useLive } from './ui';
 
 const OUTCOMES = ['INTERESTED', 'NEEDS_FOLLOW_UP', 'NOT_INTERESTED', 'READY_TO_BOOK'];
 const RESULTS = { COMPLETED: 'Visit done', NO_SHOW: "Buyer didn't come", CANCELLED: 'Cancelled' } as const;
@@ -10,9 +10,9 @@ type Result = keyof typeof RESULTS;
 
 const title = (v: Visit) => v.person?.name || v.lead?.name || 'Unnamed visitor';
 
-export const Visits = ({ me }: { me: Me }) => {
+export const Visits = ({ me, openId: first }: { me: Me; openId: string | undefined }) => {
   const { data: visits, error, refresh } = useLive(api.visits);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(first ?? null);
   if (!visits) return error ? <Problem text={error} /> : <p className="empty">Loading visits…</p>;
   const open = visits.find((v) => v.id === openId);
   return (
@@ -149,13 +149,4 @@ export const ProjectPicker = ({ value, onChange }: { value: string; onChange: (i
       </select>
     </label>
   );
-};
-
-// crypto.randomUUID is missing on phones that open the app without https.
-const newId = () => {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6]! & 0x0f) | 0x40;
-  b[8] = (b[8]! & 0x3f) | 0x80;
-  const hex = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 };

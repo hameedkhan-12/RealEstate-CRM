@@ -11,7 +11,10 @@ export const errors = {
   noAccess: () =>
     fail(403, 'NO_ACCESS', 'Your Twenty role has no access to the sales app. Ask your admin.'),
   twoFactor: () =>
-    fail(403, 'TWO_FACTOR', 'Accounts with two-factor sign-in are not supported in this app yet.'),
+    fail(403, 'TWO_FACTOR', 'Enter the 6-digit code from your authenticator app.'),
+  twoFactorSetup: () =>
+    fail(403, 'TWO_FACTOR_SETUP', 'Your company requires two-factor sign-in. Sign in to Twenty once to set it up.'),
+  wrongCode: () => fail(401, 'WRONG_CODE', 'Wrong or expired code. Try the newest one.'),
   forbidden: (message = 'You are not allowed to do that.') => fail(403, 'FORBIDDEN', message),
   notFound: (what: string) => fail(404, 'NOT_FOUND', `${what} not found.`),
   unitTaken: () => fail(409, 'UNIT_TAKEN', 'Another agent already has this unit.'),

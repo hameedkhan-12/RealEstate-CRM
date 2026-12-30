@@ -6,6 +6,7 @@ import type { PoolClient } from 'pg';
 import { CONFIG, type Config } from '../config/config.js';
 import { Db, type Queryable } from '../db/db.js';
 import { errors } from '../errors.js';
+import { NotifyService } from '../notify/notify.service.js';
 import { SyncService } from '../sync/sync.service.js';
 import { TWENTY, type Lead, type Member, type Twenty } from '../twenty/types.js';
 import { COLUMNS, isActive, MICROS, unitStatus, type Reservation, type ReservationStatus } from './reservation.js';
@@ -28,6 +29,7 @@ export class ReservationsService {
     @Inject(Db) private readonly db: Db,
     @Inject(TWENTY) private readonly twenty: Twenty,
     @Inject(SyncService) private readonly sync: SyncService,
+    @Inject(NotifyService) private readonly notify: NotifyService,
   ) {}
 
   // Agents see their own; managers see everyone's.
@@ -153,6 +155,7 @@ export class ReservationsService {
     id: string,
     step: (c: PoolClient, current: Reservation) => Promise<Reservation | null>,
   ): Promise<Reservation> {
+    let news: Reservation | null = null;
     const result = await this.db.tx(async (c) => {
       const { rows } = await c.query<Reservation>(
         `SELECT ${COLUMNS} FROM reservation WHERE id = $1 FOR UPDATE`, [id],
@@ -160,11 +163,28 @@ export class ReservationsService {
       const current = rows[0];
       if (!current) throw errors.notFound('Reservation');
       const changed = await step(c, current);
+      news = changed;
       if (changed) await this.log(c, changed, me);
       return changed ?? current;
     });
     this.sync.wake();
+    if (news) this.announce(me, news);
     return result;
+  }
+
+  private announce(me: Member, r: Reservation) {
+    if (r.status === 'PENDING') {
+      void this.notify.toManagers(me.id, {
+        title: `${r.unitName}: booking to approve`, body: `${r.agentName} · ${r.buyerName}`, tab: 'bookings',
+      });
+    } else if (r.agentId !== me.id) {
+      const text = { CONFIRMED: 'booking confirmed', CANCELLED: 'booking cancelled', RELEASED: 'hold released' }[r.status as string];
+      if (text) {
+        void this.notify.toMember(r.agentId, {
+          title: `${r.unitName}: ${text}`, body: r.cancelReason ?? `By ${me.name}`, tab: 'bookings',
+        });
+      }
+    }
   }
 
   private async setStatus(

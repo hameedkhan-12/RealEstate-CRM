@@ -13,7 +13,13 @@ import { AuthService } from './auth/auth.service.js';
 import { CONFIG, type Config } from './config/config.js';
 import { Db } from './db/db.js';
 import { errors } from './errors.js';
+import { HomeController } from './home/home.controller.js';
 import { LeadsController } from './leads/leads.controller.js';
+import { NotifyController } from './notify/notify.controller.js';
+import { NotifyService } from './notify/notify.service.js';
+import { RemindersService } from './notify/reminders.service.js';
+import { PaymentsController } from './payments/payments.controller.js';
+import { PaymentsService } from './payments/payments.service.js';
 import { ReservationsController } from './reservations/reservations.controller.js';
 import { ReservationsService } from './reservations/reservations.service.js';
 import { SyncService } from './sync/sync.service.js';
@@ -21,6 +27,7 @@ import { TwentyClient, TwentyError } from './twenty/twenty.client.js';
 import { TWENTY, type Twenty } from './twenty/types.js';
 import { UnitsCache } from './units/units.cache.js';
 import { UnitsController } from './units/units.controller.js';
+import { UnitsService } from './units/units.service.js';
 import { VisitsController } from './visits/visits.controller.js';
 
 @Module({})
@@ -28,13 +35,17 @@ class AppModule {
   static with(config: Config, db: Db, twenty: Twenty): DynamicModule {
     return {
       module: AppModule,
-      controllers: [AuthController, UnitsController, ReservationsController, LeadsController, VisitsController],
+      controllers: [
+        AuthController, HomeController, UnitsController, ReservationsController, PaymentsController, LeadsController,
+        VisitsController, NotifyController,
+      ],
       providers: [
         { provide: CONFIG, useValue: config },
         { provide: Db, useValue: db },
         { provide: TWENTY, useValue: twenty },
         { provide: APP_GUARD, useClass: AuthGuard },
-        AuthService, UnitsCache, SyncService, ReservationsService,
+        AuthService, UnitsCache, UnitsService, SyncService, ReservationsService, PaymentsService, NotifyService,
+        RemindersService,
       ],
     };
   }
@@ -88,5 +99,5 @@ export const createApp = async (config: Config, twenty: Twenty = new TwentyClien
   }
   app.enableShutdownHooks();
   await app.init();
-  return { app, db, sync: app.get(SyncService) };
+  return { app, db, sync: app.get(SyncService), reminders: app.get(RemindersService) };
 };

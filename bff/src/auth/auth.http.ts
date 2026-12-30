@@ -39,6 +39,7 @@ export class AuthGuard implements CanActivate {
 const credentials = z.object({
   email: z.string().trim().min(3).max(254),
   password: z.string().min(1).max(500),
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6 digits').optional(),
 });
 
 @Controller('api')
@@ -62,8 +63,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const { email, password } = parse(credentials, body);
-    const { token, member } = await this.auth.login(email, password, request.ip ?? 'unknown');
+    const { email, password, code } = parse(credentials, body);
+    const { token, member } = await this.auth.login(email, password, request.ip ?? 'unknown', code);
     response.cookie(COOKIE, token, {
       ...this.cookie(),
       maxAge: this.config.SESSION_HOURS * 3_600_000,

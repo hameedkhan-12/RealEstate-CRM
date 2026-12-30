@@ -1,0 +1,50 @@
+# Changes for a real server, on top of ../local/docker-compose.yml: https,
+# nothing but the web ports open, and nightly backups. Use it through deploy.sh.
+# Paths are relative to infra/local, because that file comes first.
+services:
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN:?set CRM_DOMAIN in infra/deploy/.env}
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in infra/deploy/.env}
+    volumes:
+      - ../deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates
+    restart: unless-stopped
+
+  server:
+    ports: !reset []
+
+  bff:
+    ports: !reset []
+    environment:
+      COOKIE_SECURE: "true"
+      TRUST_PROXY_HOPS: "1"
+
+  bff-db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${BFF_DB_PASSWORD:?set BFF_DB_PASSWORD in infra/deploy/.env}
+
+  backup:
+    image: postgres:16
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      TWENTY_DB: postgres://${PG_DATABASE_USER:-postgres}:${PG_DATABASE_PASSWORD}@db:5432/${PG_DATABASE_NAME:-default}
+      BFF_DB: postgres://bff:${BFF_DB_PASSWORD}@bff-db:5432/bff
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: Asia/Karachi
+    volumes:
+      - ../deploy/backup.sh:/backup.sh:ro
+      - ../deploy/backups:/backups
+      - server-local-data:/files:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy-data:

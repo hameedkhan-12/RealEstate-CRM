@@ -52,7 +52,7 @@ form { display: grid; gap: 14px; }
 .check input { width: 22px; min-height: 22px; accent-color: var(--brand); }
 
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.filters input[type='search'], .filters .check { grid-column: 1 / -1; }
+.filters input[type='search'], .filters .check, .filters .full { grid-column: 1 / -1; }
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .card {
   display: grid; justify-items: stretch; justify-content: stretch; gap: 4px; width: 100%; padding: 14px 16px; text-align: left;
@@ -65,6 +65,30 @@ li.card { gap: 8px; }
 section { display: grid; gap: 10px; } section + section { margin-top: 24px; }
 .muted { color: var(--muted); font-size: .92rem; }
 p.row .button { flex: 1; }
+a.button.secondary { width: 100%; }
+p.row a.button, p.row button { flex: 1; width: auto; }
+.start { justify-self: start; }
+.struck { text-decoration: line-through; }
+.box { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.lines li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.lines li.row { display: flex; }
+.sums { margin: 0; display: grid; gap: 6px; }
+.sums div { display: flex; justify-content: space-between; gap: 12px; }
+.sums dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.tile { display: grid; align-content: start; gap: 2px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tile strong { font-size: 1.15rem; }
+.tiles + section { margin-top: 16px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child { text-align: left; }
+fieldset { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; }
+legend { font-weight: 600; font-size: .92rem; }
+summary { min-height: 44px; display: flex; align-items: center; color: var(--brand); font-weight: 600; cursor: pointer; }
+.offline { padding: 10px 16px; background: #fbe7b2; color: #573b00; font-size: .92rem; text-align: center; }
 .late { color: var(--danger); font-size: .92rem; font-weight: 600; }
 .price { font-weight: 700; } .price.big { font-size: 1.4rem; }
 .empty { padding: 48px 16px; text-align: center; color: var(--muted); }
@@ -75,9 +99,9 @@ div.empty { display: grid; gap: 16px; justify-items: center; }
   flex: none; justify-self: start; padding: 2px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600;
   background: var(--line); color: var(--text);
 }
-.badge.available, .badge.confirmed, .badge.completed { background: #cdeed6; color: #0c4a20; }
+.badge.available, .badge.confirmed, .badge.completed, .badge.paid { background: #cdeed6; color: #0c4a20; }
 .badge.held, .badge.pending, .badge.warm { background: #fbe7b2; color: #573b00; }
-.badge.booked, .badge.hot { background: #ffd9c7; color: #6e2400; }
+.badge.booked, .badge.hot, .badge.overdue { background: #ffd9c7; color: #6e2400; }
 
 dialog {
   width: 100%; max-width: 640px; max-height: 92dvh; margin: auto auto 0; border: 0; border-radius: 18px 18px 0 0;

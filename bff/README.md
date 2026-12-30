@@ -55,7 +55,9 @@ Back up the `bff-db` database too: it is the record of who holds what.
 ## Leads
 
 - Agents see the leads they own, managers see all. Whoever adds a lead owns it;
-  to give it to someone else, change **Owner** in Twenty.
+  a manager can give it to someone else, and its coming visits move along.
+- Calls and notes are saved as notes on the lead in Twenty. Logging a call sets
+  **Last contacted** and moves a new lead to **Contacted**.
 - A phone number can have one open lead at a time. Adding it again is refused with
   the name of the agent who has it. Once that lead is booked or lost, a new one can
   be added, linked to the same person.
@@ -69,14 +71,34 @@ Back up the `bff-db` database too: it is the record of who holds what.
 - Visits are stored only in Twenty. The app lists scheduled ones, plus any dated
   in the last 7 days or later.
 - Needs `twenty-app` applied with this version: it lets the **BFF Service** role
-  write site visits and add leads.
+  write site visits, leads and notes.
+
+## Payments
+
+- Once a booking is confirmed, a manager makes its payment plan: down payment,
+  installments, possession. The plan must add up to the total price minus the token.
+- Managers record payments; agents see them for their own bookings. Payments fill
+  the installments oldest first. More than the balance is refused.
+- A mistake is voided with a reason, never deleted.
+- Stored only in this database, not in Twenty.
+
+## Notifications
+
+- Managers: a booking to approve. Agents: booking confirmed or cancelled, hold
+  released by a manager, a new lead or visit. Reminders: follow-up due, visit within
+  the hour, hold ending within 2 hours. Checked every 5 minutes.
+- Each person turns them on from Home. They need https (or `localhost`), and on
+  iPhones the app must be on the home screen.
+- Keys are the `VAPID_` settings; `sales-app.ps1 start` creates them. All empty = off.
+  Keep the same pair: replacing it disconnects every phone.
 
 ## Good to know
 
 - Twenty allows about 100 API calls a minute by default. The unit list is shared
   between agents for 30 seconds to stay under that. For larger teams raise
   `API_RATE_LIMITING_LONG_LIMIT` on the Twenty server.
-- Accounts with two-factor sign-in can't use the app yet.
+- Two-factor sign-in works with authenticator app codes. Recovery codes work only
+  in Twenty itself.
 - A role change in Twenty applies at the next sign-in (at most 12 hours). Removing
   someone from the workspace applies within 5 minutes.
 - Without https, phones can open the app but not install it, and passwords cross the
@@ -92,6 +114,12 @@ npm run dev             # http://localhost:4000
 npm run typecheck
 npm test                # needs Postgres: docker compose --profile app up -d bff-db
 ```
+
+`npm run demo` runs the app with test data and no Docker or Twenty; see the
+[main README](../README.md#try-the-sales-app-with-test-data). The data is in
+`demo/data.ts`. It uses the tests' stand-in for Twenty, so it doesn't show that
+something works with the real one. It can't run beside the real app (same port)
+unless you set `PORT`.
 
 Tests create and drop their own databases. Set `TEST_DATABASE_URL` to use another
 server.

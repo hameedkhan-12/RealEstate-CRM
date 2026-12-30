@@ -10,11 +10,32 @@ An owned CRM for our real estate sales team, built on top of [Twenty](https://gi
 ├─ bff/             Backend-for-frontend API for the sales app (NestJS)
 ├─ mobile/          Sales app for phones (installable web app)
 ├─ infra/
-│  └─ local/        Docker Compose + env for running Twenty locally
+│  ├─ local/        Docker Compose + env for running Twenty locally
+│  └─ deploy/       The same on a server: https, backups
 └─ docs/            Architecture notes
 ```
 
-Hosting is intentionally undecided. Everything in `infra/local` is plain Docker Compose and runs on any VPS or cloud. A `deploy/` folder will be added once a host is chosen.
+Hosting is undecided, so everything is plain Docker Compose and runs on any VPS or cloud: see [infra/deploy](infra/deploy/README.md).
+
+## What the sales app does
+
+- **Home:** follow-ups due, today's visits, bookings to approve, overdue payments; team numbers for managers
+- **Units:** search, share on WhatsApp, hold, book. A unit can never be booked twice
+- **Bookings:** manager approval, payment plans, payments received
+- **Leads:** add with duplicate check, call log, budget and interests, assign to an agent
+- **Site visits:** schedule, reschedule, record the result
+- **On the phone:** notifications, reading without signal, two-factor sign-in
+
+## The .env files
+
+None of them is in Git. Each has an `.env.example` beside it.
+
+| File | For | You fill in |
+|---|---|---|
+| none | Demo with test data | Nothing |
+| `infra/local/.env` | Running on your PC | Only the Twenty API key; `sales-app.ps1 start` asks for it |
+| `infra/deploy/.env` | A real server | Two domain names and the Twenty API key |
+| `bff/.env` | Developing the server code only | The Twenty API key |
 
 ## Git branches
 
@@ -72,6 +93,24 @@ docker compose ps
 
 Then open <http://localhost:3000> and create the first workspace and admin user.
 
+### Try the sales app with test data
+
+Needs only [Node.js](https://nodejs.org) 24.5 or newer, not Docker or Twenty, so it suits a PC short of memory:
+
+```powershell
+cd mobile; npm install; cd ..\bff; npm install   # first time, and after updates
+npm run demo                                     # from bff
+```
+
+Open <http://localhost:4000>. The password for every account is `demo1234`:
+
+| Email | Role |
+|---|---|
+| `ali@demo.test`, `sara@demo.test` | Sales agent |
+| `manager@demo.test` | Sales manager |
+
+There are 3 projects, 39 units, 13 leads with call notes, 7 site visits, holds, bookings and a payment plan with an overdue installment. All of it is invented; don't call the phone numbers. Stop with Ctrl+C. **Changes are not kept:** each start brings the same test data back, with fresh dates. It never touches the real Twenty.
+
 ### Run the sales app
 
 See [bff/README.md](bff/README.md#first-run).
@@ -102,8 +141,8 @@ Twenty's community code is AGPL-3.0, and some features carry separate Enterprise
 
 ## Roadmap
 
-1. Scaffold and local setup (this PR)
-2. Real estate data model in `twenty-app/` (Project, Tower, Unit, Site Visit, Booking, ...)
-3. Spike: permissions, one lead source, one front component, backup and restore
-4. BFF and mobile app MVP
-5. Data migration from the current CRM and cutover
+1. Done: local setup, real estate data model, sales app
+2. Next: deploy to the real workspace and test ([docs/HANDOFF.md](docs/HANDOFF.md))
+3. Choose a server and go live ([infra/deploy](infra/deploy/README.md))
+4. Connect lead sources (Meta ads, website) and WhatsApp in Twenty
+5. Move data from the current CRM

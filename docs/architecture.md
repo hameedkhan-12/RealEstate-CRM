@@ -32,9 +32,12 @@ Back office (managers/admins) use Twenty's own UI, extended by the twenty-app/ p
 | Concern | Home |
 |---|---|
 | Leads, contacts, pipeline, activities, users, roles | Twenty (built in) |
-| Project, Tower, Unit, Site Visit, Booking, Payment Plan | Twenty custom objects, defined in `twenty-app/` |
+| Project, Tower, Unit, Site Visit, Booking | Twenty custom objects, defined in `twenty-app/` |
 | Assignment, SLA timers, lead ingestion | Twenty logic functions |
 | Holding, booking, confirming, cancelling units | `bff/` (own Postgres), copied to Twenty |
+| Payment plans and payments received | `bff/` (own Postgres), not copied to Twenty |
+| Calls and notes on a lead | Twenty notes, written through `bff/` |
+| Phone notifications and reminders | `bff/` |
 | Mobile screens | `mobile/` |
 | Aggregated, screen-shaped API for the mobile app | `bff/` |
 
@@ -42,9 +45,10 @@ Back office (managers/admins) use Twenty's own UI, extended by the twenty-app/ p
 
 - Hosting provider (kept host-neutral until chosen).
 - Whether SSO is required (may need a Twenty Enterprise license).
-- Offline support in the mobile app (needs rules for conflicting edits).
 
 ## Decisions made
 
 - **Unit holds and bookings live in the BFF**, not in a separate service: one small database is enough, and there is one thing less to run.
+- **Payments live next to the booking they belong to**, in the BFF. Payments fill installments oldest first; mistakes are voided, never deleted.
+- **Offline is read-only.** The phone keeps the last lists for 24 hours and clears them on sign-out. Changes need a connection, so edits never conflict.
 - **Mobile is a web app that agents add to their home screen (PWA)**, not React Native: one codebase, no app stores.

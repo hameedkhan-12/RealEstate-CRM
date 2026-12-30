@@ -3,12 +3,10 @@ import { z } from 'zod';
 
 import { Me } from '../auth/auth.http.js';
 import type { Member } from '../twenty/types.js';
-import { parse, phone } from '../validate.js';
+import { parse, phone, reason, rupees } from '../validate.js';
 import { ReservationsService } from './reservations.service.js';
 
 const id = z.uuid();
-// Whole rupees. The cap keeps rupees x 1,000,000 exact in JavaScript numbers.
-const rupees = z.number().int('Use whole rupees').positive().max(9_000_000_000);
 
 const hold = z.object({ unitId: id });
 const book = z.object({
@@ -18,7 +16,6 @@ const book = z.object({
   totalPrice: rupees,
   leadId: id.optional(),
 });
-const cancel = z.object({ reason: z.string().trim().min(3, 'Give a reason').max(500) });
 
 @Controller('api/reservations')
 export class ReservationsController {
@@ -56,6 +53,6 @@ export class ReservationsController {
   @Post(':id/cancel')
   @HttpCode(200)
   cancel(@Me() me: Member, @Param('id') rid: string, @Body() body: unknown) {
-    return this.reservations.cancel(me, parse(id, rid), parse(cancel, body).reason);
+    return this.reservations.cancel(me, parse(id, rid), parse(reason, body).reason);
   }
 }

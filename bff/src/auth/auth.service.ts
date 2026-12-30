@@ -27,14 +27,14 @@ export class AuthService {
     @Inject(TWENTY) private readonly twenty: Twenty,
   ) {}
 
-  async login(email: string, password: string, ip: string): Promise<{ token: string; member: Member }> {
+  async login(email: string, password: string, ip: string, code?: string): Promise<{ token: string; member: Member }> {
     const account = `${ip}|${email.toLowerCase()}`;
     if (this.recent(account).length >= MAX_PER_ACCOUNT || this.recent(ip).length >= MAX_PER_IP) {
       throw errors.tooManyLogins();
     }
     let member: Member;
     try {
-      member = await this.twenty.login(email, password);
+      member = await this.twenty.login(email, password, code);
     } catch (error) {
       if ((error as { getStatus?: () => number }).getStatus?.() === 401) {
         for (const key of [account, ip]) this.failures.set(key, [...this.recent(key), Date.now()]);
@@ -68,6 +68,7 @@ export class AuthService {
     if (Date.now() - (this.memberCheckedAt.get(member.id) ?? 0) > MEMBER_CHECK_MS) {
       if (!(await this.twenty.memberExists(member.id))) {
         await this.db.pool.query('DELETE FROM session WHERE member_id = $1', [member.id]);
+        await this.db.pool.query('DELETE FROM push_subscription WHERE member_id = $1', [member.id]);
         throw errors.signedOut();
       }
       this.memberCheckedAt.set(member.id, Date.now());

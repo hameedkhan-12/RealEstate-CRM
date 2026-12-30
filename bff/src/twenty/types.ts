@@ -30,6 +30,7 @@ export const LOST_REASONS = [
 export const LEAD_SOURCES = [
   'META_ADS', 'INSTAGRAM', 'WEBSITE', 'PORTAL', 'WHATSAPP', 'WALK_IN', 'REFERRAL', 'DEALER', 'OTHER',
 ] as const;
+export const UNIT_TYPES = ['APARTMENT', 'SHOP', 'OFFICE', 'VILLA', 'PLOT'] as const;
 export const TEMPERATURES = ['HOT', 'WARM', 'COLD'] as const;
 
 export type Lead = {
@@ -39,6 +40,11 @@ export type Lead = {
   temperature: string | null;
   nextFollowUpAt: string | null;
   lostReason: string | null;
+  source: string | null;
+  budgetMicros: number | null;
+  unitTypes: string[];
+  lastContactedAt: string | null;
+  project: { id: string; name: string } | null;
   owner: { id: string; name: string } | null;
   person: { id: string; name: string; phone: string | null } | null;
 };
@@ -51,7 +57,12 @@ export type NewLead = {
   personId: string;
   ownerId: string;
 };
-export type LeadChanges = Partial<Pick<Lead, 'stage' | 'nextFollowUpAt' | 'lostReason'>>;
+export type LeadChanges = Partial<Pick<Lead,
+  'name' | 'stage' | 'nextFollowUpAt' | 'lostReason' | 'temperature' | 'budgetMicros' | 'unitTypes' | 'lastContactedAt'
+> & { projectId: string | null; ownerId: string }>;
+
+// What was said or done with a lead. A Note linked to the lead in Twenty.
+export type LeadNote = { id: string; title: string; text: string; createdAt: string };
 
 export const VISIT_OUTCOMES = ['INTERESTED', 'NEEDS_FOLLOW_UP', 'NOT_INTERESTED', 'READY_TO_BOOK'] as const;
 
@@ -76,7 +87,7 @@ export type NewVisit = {
   projectId: string | null;
   agentId: string;
 };
-export type VisitChanges = Partial<Pick<Visit, 'scheduledAt' | 'status' | 'outcome' | 'notes'>>;
+export type VisitChanges = Partial<Pick<Visit, 'scheduledAt' | 'status' | 'outcome' | 'notes'> & { agentId: string }>;
 
 export type BookingRecord = {
   id: string;
@@ -92,7 +103,9 @@ export type BookingRecord = {
 
 // Everything the BFF needs from Twenty. Tests use an in-memory version.
 export interface Twenty {
-  login(email: string, password: string): Promise<Member>;
+  // code: from the authenticator app, for accounts with two-factor sign-in.
+  login(email: string, password: string, code?: string): Promise<Member>;
+  listMembers(): Promise<{ id: string; name: string }[]>;
   memberExists(id: string): Promise<boolean>;
   listUnits(): Promise<TwentyUnit[]>;
   getUnit(id: string): Promise<TwentyUnit | null>;
@@ -107,6 +120,10 @@ export interface Twenty {
   findBuyer(phone: string): Promise<{ personId: string | null; openLead: Lead | null }>;
   createLead(lead: NewLead): Promise<void>;
   updateLead(id: string, changes: LeadChanges): Promise<void>;
+  // Newest first.
+  listNotes(leadId: string): Promise<LeadNote[]>;
+  // Safe to repeat, like savePerson.
+  saveNote(leadId: string, note: Omit<LeadNote, 'createdAt'>): Promise<void>;
   listProjects(): Promise<{ id: string; name: string }[]>;
   // Everything still scheduled, plus visits of any status since the given time.
   // Only this agent's, or everyone's when agentId is null.

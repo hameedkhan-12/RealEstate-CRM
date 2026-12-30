@@ -19,9 +19,17 @@ const schema = z.object({
   // Booking rules
   HOLD_HOURS: z.coerce.number().positive().default(24),
   MAX_HOLDS_PER_AGENT: z.coerce.number().int().positive().default(3),
+  // Phone notifications. Make a pair with: node dist/vapid.js. Empty = off.
+  VAPID_PUBLIC_KEY: z.string().default(''),
+  VAPID_PRIVATE_KEY: z.string().default(''),
+  // A mailto: or https: address where push services can reach the operator.
+  VAPID_SUBJECT: z.string().regex(/^(mailto:|https:)/).or(z.literal('')).default(''),
   // Built mobile app to serve; empty = API only.
   STATIC_DIR: z.string().default(''),
-});
+}).refine(
+  (c) => [c.VAPID_PUBLIC_KEY, c.VAPID_PRIVATE_KEY, c.VAPID_SUBJECT].filter(Boolean).length % 3 === 0,
+  { path: ['VAPID_PUBLIC_KEY'], message: 'set all three VAPID settings, or none' },
+);
 
 export type Config = z.infer<typeof schema>;
 export const CONFIG = Symbol('CONFIG');
