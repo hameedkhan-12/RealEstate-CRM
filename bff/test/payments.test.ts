@@ -50,6 +50,16 @@ describe('a payment plan', () => {
     expect((await b.agent.call('GET', '/home')).body.overduePayments).toEqual([]);
   });
 
+  it('shows what is still to come, by month', async () => {
+    const b = await booked();
+    await b.plan(PLAN);
+    await b.pay(6_000_000); // 5,000,000 was late, so 1,000,000 goes to possession
+    const { dueByMonth } = (await b.agent.call('GET', '/home')).body;
+    expect(dueByMonth).toHaveLength(6);
+    expect(dueByMonth[0].month).toBe(today().slice(0, 7));
+    expect(dueByMonth.filter((m: any) => m.amount)).toEqual([{ month: day(60).slice(0, 7), amount: 3_000_000 }]);
+  });
+
   it('must add up to what is still due', async () => {
     const b = await booked();
     expect((await b.plan(PLAN.slice(1))).body.message).toMatch(/add up/);

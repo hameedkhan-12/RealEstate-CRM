@@ -19,7 +19,7 @@ Hosting is undecided, so everything is plain Docker Compose and runs on any VPS 
 
 ## What the sales app does
 
-- **Home:** follow-ups due, today's visits, bookings to approve, overdue payments; team numbers for managers
+- **Home:** sales this month, your buildings at a glance, payments coming in by month, follow-ups due, today's visits, bookings to approve, overdue payments; team numbers for managers
 - **Units:** search, share on WhatsApp, hold, book. A unit can never be booked twice
 - **Bookings:** manager approval, payment plans, payments received
 - **Leads:** add with duplicate check, call log, budget and interests, assign to an agent
@@ -39,28 +39,22 @@ None of them is in Git. Each has an `.env.example` beside it.
 
 ## Git branches
 
-**Current work is in `feat/site-visits`.** It is not in `main` yet.
+**Everything is in `main`.** Continue there, or start a new branch from it.
 
 | Branch | What it is | Use it? |
 |---|---|---|
-| `main` | Finished, merged work: local setup and the Twenty data model | Start new branches here, once the current work is merged |
-| `feat/site-visits` | The sales app: units, holds, bookings, leads, site visits | **Yes, continue here** |
-| `feat/safe-unit-booking` | An earlier part of the sales app | No, `feat/site-visits` includes all of it |
-| `feat/real-estate-model` | Twenty data model | No, merged into `main` |
-| `feat/initial-scaffold` | First local setup | No, merged; its last startup fix is in `feat/site-visits` |
+| `main` | Everything: local setup, Twenty data model, sales app and its new design | **Yes, continue here** |
+| `feat/site-visits`, `feat/safe-unit-booking`, `feat/real-estate-model`, `feat/initial-scaffold` | Earlier steps | No, `main` includes their work |
 
 Continue on another PC, in the project folder:
 
 ```bash
 git status                    # commit any changes listed here first
-git fetch
-git switch feat/site-visits
+git switch main
 git pull
 ```
 
-Then follow [docs/HANDOFF.md](docs/HANDOFF.md). Before leaving a PC, commit and `git push`.
-
-When everything in the handoff is tested, open a pull request from `feat/site-visits` to `main` and merge it. Then update this section.
+Then follow [docs/HANDOFF.md](docs/HANDOFF.md): some parts are not yet tested against the real Twenty workspace. Before leaving a PC, commit and `git push`.
 
 ## How the pieces fit
 

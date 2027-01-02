@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Db, type Queryable } from '../db/db.js';
 import { errors } from '../errors.js';
 import { MICROS } from '../reservations/reservation.js';
-import { today } from '../time.js';
+import { monthsFrom, today } from '../time.js';
 import type { Member } from '../twenty/types.js';
 
 export const METHODS = ['CASH', 'BANK_TRANSFER', 'CHEQUE', 'PAY_ORDER', 'ONLINE'] as const;
@@ -104,6 +104,24 @@ export class PaymentsService {
       [me.role === 'MANAGER' ? null : me.id, today()],
     );
     return rows;
+  }
+
+  // What is still to come in, by month, starting with this one. Late amounts
+  // are left out: overdue() has them.
+  async dueByMonth(me: Member, months = 6): Promise<{ month: string; amount: number }[]> {
+    const { rows } = await this.db.pool.query<{ month: string; amount: number }>(
+      `SELECT to_char(i.due_on, 'YYYY-MM') AS month,
+         ${RUPEES('sum(least(i.amount_micros, greatest(i.upto - coalesce(p.paid, 0), 0)))')} AS amount
+       FROM (SELECT *, sum(amount_micros) OVER (PARTITION BY reservation_id ORDER BY seq) AS upto FROM installment) i
+       JOIN reservation r ON r.id = i.reservation_id
+       LEFT JOIN LATERAL (SELECT sum(amount_micros) AS paid FROM payment
+         WHERE reservation_id = r.id AND voided_at IS NULL) p ON true
+       WHERE r.status = 'CONFIRMED' AND ($1::uuid IS NULL OR r.agent_id = $1) AND i.due_on >= $2::date
+       GROUP BY 1`,
+      [me.role === 'MANAGER' ? null : me.id, today()],
+    );
+    const amounts = new Map(rows.map((r) => [r.month, r.amount]));
+    return monthsFrom(today(), months).map((month) => ({ month, amount: amounts.get(month) ?? 0 }));
   }
 
   // The lock makes two payments at the same moment wait for each other.

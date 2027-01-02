@@ -10,6 +10,13 @@ export const pkr = (rupees: number | null): string => {
   if (rupees >= 100_000) return `Rs ${short.format(rupees / 100_000)} lakh`;
   return `Rs ${plain.format(rupees)}`;
 };
+// For tight spaces: 2.5 Cr, 85 Lac.
+export const shortPkr = (rupees: number | null): string => {
+  if (rupees === null) return 'Ask';
+  if (rupees >= 10_000_000) return `${short.format(rupees / 10_000_000)} Cr`;
+  if (rupees >= 100_000) return `${short.format(rupees / 100_000)} Lac`;
+  return plain.format(rupees);
+};
 export const exactPkr = (rupees: number) => `Rs ${plain.format(rupees)}`;
 
 // "SITE_VISIT_DONE" -> "Site visit done"
@@ -40,6 +47,19 @@ export const toInput = (iso: string | null) => {
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
+
+export const initials = (name: string) => {
+  const letters = name.trim().split(/\s+/).map((word) => [...word][0] ?? '');
+  // Two Urdu letters would join up and read as a word, so only Latin names get two.
+  return letters.slice(0, /^[a-z]/i.test(letters[0]!) ? 2 : 1).join('').toUpperCase() || '?';
+};
+
+export const greeting = (now = new Date()) =>
+  now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+
+// "2027-01" -> "Jan"
+export const monthName = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'short' });
 
 // Past visits still marked scheduled come first: they need a result.
 export const groupVisits = (visits: Visit[], now = new Date()) => {

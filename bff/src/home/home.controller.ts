@@ -27,11 +27,12 @@ export class HomeController {
   async home(@Me() me: Member) {
     const manager = me.role === 'MANAGER';
     const mine = manager ? null : me.id;
-    const [leads, visits, reservations, overduePayments, units, sales] = await Promise.all([
+    const [leads, visits, reservations, overduePayments, dueByMonth, units, sales] = await Promise.all([
       this.twenty.listOpenLeads(mine),
       this.twenty.listVisits(mine, new Date()),
       this.reservations.list(me),
       this.payments.overdue(me),
+      this.payments.dueByMonth(me),
       manager ? this.units.list() : [],
       this.sales(mine),
     ]);
@@ -59,6 +60,7 @@ export class HomeController {
       holds: reservations.filter((r) => r.status === 'HELD' && r.agentId === me.id),
       approvals: reservations.filter((r) => r.status === 'PENDING'),
       overduePayments,
+      dueByMonth,
       month: manager
         ? { bookings: sales.reduce((n, s) => n + s.bookings, 0), value: sales.reduce((n, s) => n + s.value, 0) }
         : { bookings: own?.bookings ?? 0, value: own?.value ?? 0 },

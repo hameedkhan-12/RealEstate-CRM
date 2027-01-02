@@ -14,6 +14,19 @@ npm test
 npm run build
 ```
 
+## Design
+
+- `src/styles.css` holds every colour and size, light and dark. The unit statuses
+  have fixed colours (`--available`, `--held`, `--booked`, `--sold`, `--blocked`)
+  and always come with a word, never colour alone.
+- Phones get a floating bar and sheets from the bottom; from 960 px wide there is a
+  side bar, and sheets come in from the side.
+- `src/Skyline.tsx` draws the real units as buildings: a lit window is an available
+  unit. `src/buildings.ts` groups units by tower and floor for it and the floor map.
+- Animation uses `motion` (formerly Framer Motion) and is off for people who ask
+  their device for less motion. Icons are `lucide-react`; the font is bundled, so
+  nothing loads from other sites.
+
 ## Offline and notifications
 
 Both need https, or `localhost`. Neither works over `http://192.168…`.

@@ -1,8 +1,9 @@
+import { CalendarDays } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { api, type Lead, type Me, type Visit, type VisitChange } from './api';
 import { groupVisits, label, toInput, when } from './format';
-import { Badge, ContactButtons, newId, Problem, Sheet, useAction, useLive } from './ui';
+import { Badge, Card, Cards, ContactButtons, Empty, Loading, newId, Problem, QuickContact, Sheet, useAction, useLive } from './ui';
 
 const OUTCOMES = ['INTERESTED', 'NEEDS_FOLLOW_UP', 'NOT_INTERESTED', 'READY_TO_BOOK'];
 const RESULTS = { COMPLETED: 'Visit done', NO_SHOW: "Buyer didn't come", CANCELLED: 'Cancelled' } as const;
@@ -10,34 +11,44 @@ type Result = keyof typeof RESULTS;
 
 const title = (v: Visit) => v.person?.name || v.lead?.name || 'Unnamed visitor';
 
+const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+
+const Day = ({ iso }: { iso: string | null }) => {
+  const part = (options: Intl.DateTimeFormatOptions) => (iso ? new Date(iso).toLocaleDateString('en-GB', options) : '–');
+  return <span className="day"><strong>{part({ day: 'numeric' })}</strong><span>{part({ weekday: 'short' })}</span><span>{part({ month: 'short' })}</span></span>;
+};
+
 export const Visits = ({ me, openId: first }: { me: Me; openId: string | undefined }) => {
   const { data: visits, error, refresh } = useLive(api.visits);
   const [openId, setOpenId] = useState<string | null>(first ?? null);
-  if (!visits) return error ? <Problem text={error} /> : <p className="empty">Loading visits…</p>;
+  if (!visits) return error ? <Problem text={error} /> : <Loading text="Loading visits…" />;
   const open = visits.find((v) => v.id === openId);
   return (
     <>
       <Problem text={error} />
-      {visits.length === 0 && <p className="empty">No site visits yet. Open a lead to schedule one.</p>}
+      {visits.length === 0 && <Empty icon={<CalendarDays />}>No site visits yet. Open a lead to schedule one.</Empty>}
       {groupVisits(visits).map((group) => (
         <section key={group.title}>
-          <h2>{group.title}</h2>
-          <ul className="cards">
-            {group.visits.map((v) => (
-              <li key={v.id}>
-                <button className="card" onClick={() => setOpenId(v.id)}>
-                  <span className="row">
-                    <strong>{title(v)}</strong>
-                    {v.status !== 'SCHEDULED' && <Badge kind={v.status}>{label(v.outcome ?? v.status)}</Badge>}
-                  </span>
-                  <span>{v.scheduledAt ? when(v.scheduledAt) : 'No time set'}</span>
+          <h2>{group.title} <span className="muted">{group.visits.length}</span></h2>
+          <Cards>
+            {group.visits.map((v, i) => (
+              <Card key={v.id} index={i} className={group.title === 'Needs a result' ? 'visit urgent' : 'visit'}>
+                <Day iso={v.scheduledAt} />
+                <span>
+                  <button className="open" onClick={() => setOpenId(v.id)}>{title(v)}</button>
+                  <span>{v.scheduledAt ? time(v.scheduledAt) : 'No time set'}</span>
                   <span className="muted">
                     {[v.project?.name, me.role === 'MANAGER' && (v.agent?.name ?? 'Unassigned')].filter(Boolean).join(' · ')}
                   </span>
-                </button>
-              </li>
+                </span>
+                <span className="end">
+                  {v.status === 'SCHEDULED'
+                    ? <QuickContact name={title(v)} phone={v.person?.phone} />
+                    : <Badge kind={v.status}>{label(v.outcome ?? v.status)}</Badge>}
+                </span>
+              </Card>
             ))}
-          </ul>
+          </Cards>
         </section>
       ))}
       {open && <VisitSheet key={open.id} visit={open} onClose={() => setOpenId(null)} onSaved={refresh} />}

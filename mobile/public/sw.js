@@ -37,7 +37,7 @@ const save = async (request, response) => {
   const cache = await caches.open(SHELL);
   await cache.put(request, response);
   const assets = (await cache.keys()).filter((r) => new URL(r.url).pathname.startsWith('/assets/'));
-  await Promise.all(assets.slice(0, -8).map((r) => cache.delete(r)));
+  await Promise.all(assets.slice(0, -24).map((r) => cache.delete(r)));
 };
 
 self.addEventListener('push', (event) => {

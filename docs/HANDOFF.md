@@ -1,13 +1,12 @@
-# Handoff: sales app, 30 December 2026
+# Handoff: sales app, 2 January 2027
 
 Written on the office PC for the Claude Code session on the home PC, where the
 real Twenty workspace is. Delete this file, and its mention in `CLAUDE.md`, once
-everything below is tested and merged.
+everything below is tested.
 
 ## State
 
-Branch `feat/site-visits` holds all the work and is not merged. It includes
-`feat/safe-unit-booking`, which needs no pull request of its own.
+All the work is in `main`, including the parts listed below as not tested yet.
 
 `sales-app.ps1 start` checks the key's permissions and every field the app needs
 before starting. Twenty answers empty, not an error, for fields that don't exist, so
@@ -37,6 +36,8 @@ changes the real workspace.
    - Agent: add a lead; adding the same phone number again is refused.
    - Agent: schedule a visit from the lead and record its result. The lead's stage
      moves to "Site visit scheduled", then "Site visit done".
+   - On a PC: drag a lead to another stage in Leads → Pipeline. The stage changes in
+     Twenty.
    - Agent: log a call on a lead. The note appears on the opportunity in Twenty, and
      **Last contacted** is set.
    - Manager: give the lead to another agent. **Owner** changes in Twenty.
@@ -45,7 +46,7 @@ changes the real workspace.
      a lead from another browser signed in as manager.
    - Open it on a phone on the same Wi-Fi. Notifications and offline reading don't
      work there without https.
-7. When all of it works, open a pull request to `main`. The user merges.
+7. When all of it works, delete this file as described at the top.
 
 ## Not tested yet
 
@@ -61,8 +62,9 @@ changes the real workspace.
 
 ## Tested on the office PC
 
-- Automated tests: 73 in `bff`, 7 in `mobile`, 4 in `twenty-app`.
-- Every screen in Chrome with the demo data, including reading offline.
+- Automated tests: 74 in `bff`, 11 in `mobile`, 4 in `twenty-app`.
+- Every screen of the new design in Chrome (phone, tablet and PC sizes, light and
+  dark) with the demo data, including reading offline.
 - Against a real Twenty 2.75.0 whose fields were made by hand: every read and
   write the BFF makes, using a key with the BFF Service permissions.
 - The built Docker image: add lead, duplicate refused, hold, book, confirm, copied

@@ -1,20 +1,25 @@
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import { Building2, CalendarDays, FileCheck2, House, LogOut, Users, WifiOff } from 'lucide-react';
+import { motion, MotionConfig } from 'motion/react';
 import { StrictMode, useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { api, ApiError, SIGNED_OUT, type Me } from './api';
-import { when } from './format';
+import { greeting, when } from './format';
 import { Home } from './Home';
 import { OFFLINE } from './offline';
 import { disablePush, refreshPush } from './push';
 import { Bookings } from './Bookings';
 import { Leads } from './Leads';
+import { Skyline } from './Skyline';
 import './styles.css';
-import { Problem, useAction } from './ui';
+import { Avatar, Empty, Loading, Problem, useAction } from './ui';
 import { Units } from './Units';
 import { Visits } from './Visits';
 
 const TABS = { home: 'Home', units: 'Units', bookings: 'Bookings', leads: 'Leads', visits: 'Visits' } as const;
 type Tab = keyof typeof TABS;
+const ICONS = { home: House, units: Building2, bookings: FileCheck2, leads: Users, visits: CalendarDays };
 // Opens a tab, and in it one lead, visit or booking.
 export type Go = (tab: Tab, id?: string) => void;
 
@@ -71,36 +76,58 @@ const App = () => {
     }
   };
 
-  if (state === 'starting') return <p className="empty">Loading…</p>;
+  if (state === 'starting') return <main><Loading text="Loading…" /></main>;
   if (state === 'offline') {
-    return <div className="empty"><p>Can't reach the server.</p><button onClick={begin}>Try again</button></div>;
+    return <main><Empty icon={<WifiOff />}>Can't reach the server.</Empty><p className="center"><button onClick={begin}>Try again</button></p></main>;
   }
   if (!me) return <Login onLogin={setMe} />;
 
+  const first = me.name.split(' ')[0];
   return (
-    <>
-      <header className="top">
-        <h1>{TABS[tab]}</h1>
-        <button className="plain" onClick={signOut}>Sign out</button>
-      </header>
-      {savedAt !== null && (
-        <p className="offline" role="status">No connection. Showing what was saved {when(new Date(savedAt).toISOString())}.</p>
-      )}
-      <main key={visit}>
-        {tab === 'home' && <Home me={me} go={go} />}
-        {tab === 'units' && <Units me={me} />}
-        {tab === 'bookings' && <Bookings me={me} openId={id} />}
-        {tab === 'leads' && <Leads me={me} openId={id} />}
-        {tab === 'visits' && <Visits me={me} openId={id} />}
-      </main>
-      <nav>
-        {(Object.keys(TABS) as Tab[]).map((t) => (
-          <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => go(t)}>{TABS[t]}</button>
-        ))}
+    <div className="app">
+      <nav aria-label="Main">
+        <p className="brand"><Building2 />Sales</p>
+        {(Object.keys(TABS) as Tab[]).map((t) => {
+          const Icon = ICONS[t];
+          return (
+            <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => go(t)}>
+              {t === tab && <motion.i layoutId="tab" transition={{ type: 'spring', stiffness: 460, damping: 36 }} />}
+              <Icon /><span>{TABS[t]}</span>
+            </button>
+          );
+        })}
       </nav>
-    </>
+      <div className="page">
+        <header className="top">
+          <h1>{tab === 'home' ? `${greeting()}${first ? `, ${first}` : ''}` : TABS[tab]}</h1>
+          <span className="who">
+            <Avatar name={me.name} />
+            <span><strong>{me.name}</strong><small>{me.role === 'MANAGER' ? 'Sales manager' : 'Sales agent'}</small></span>
+            <button className="icon" aria-label="Sign out" title="Sign out" onClick={signOut}><LogOut /></button>
+          </span>
+        </header>
+        {savedAt !== null && (
+          <p className="offline" role="status"><WifiOff />No connection. Showing what was saved {when(new Date(savedAt).toISOString())}.</p>
+        )}
+        <motion.main key={visit} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: 'easeOut' }}>
+          {tab === 'home' && <Home me={me} go={go} />}
+          {tab === 'units' && <Units me={me} openId={id} />}
+          {tab === 'bookings' && <Bookings me={me} openId={id} />}
+          {tab === 'leads' && <Leads me={me} openId={id} />}
+          {tab === 'visits' && <Visits me={me} openId={id} />}
+        </motion.main>
+      </div>
+    </div>
   );
 };
+
+// Invented buildings for the sign-in picture; no real units are shown there.
+const STREET = ([['a', 7, 4], ['b', 11, 3], ['c', 5, 6], ['d', 9, 4], ['e', 3, 5]] as const).flatMap(([id, floors, wide]) =>
+  Array.from({ length: floors * wide }, (_, i) => ({
+    id: `${id}${i}`, name: String(i), floor: Math.floor(i / wide), price: null, unitType: null, bedrooms: null, areaSqft: null,
+    facing: null, reservation: null, project: null, tower: { id, name: id },
+    status: (i * 7 + floors) % 5 < 2 ? 'AVAILABLE' as const : 'SOLD' as const,
+  })));
 
 const Login = ({ onLogin }: { onLogin: (me: Me) => void }) => {
   const { busy, error, run } = useAction();
@@ -120,8 +147,10 @@ const Login = ({ onLogin }: { onLogin: (me: Me) => void }) => {
     });
   };
   return (
-    <form className="login" onSubmit={submit}>
-      <h1>Real Estate Sales</h1>
+    <div className="login">
+      <div className="poster"><p className="brand"><Building2 />Real Estate Sales</p><Skyline units={STREET} /></div>
+      <form onSubmit={submit}>
+      <h1>Welcome back</h1>
       <p className="muted">Sign in with your CRM account.</p>
       <label>Email
         <input required type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -136,11 +165,12 @@ const Login = ({ onLogin }: { onLogin: (me: Me) => void }) => {
       )}
       <Problem text={error} />
       <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-    </form>
+      </form>
+    </div>
   );
 };
 
 // Only on https or localhost; elsewhere the app works without it.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode><MotionConfig reducedMotion="user"><App /></MotionConfig></StrictMode>);

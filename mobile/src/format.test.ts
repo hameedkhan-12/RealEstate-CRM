@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Visit } from './api';
-import { groupVisits, label, pkr, timeLeft, toInput } from './format';
+import { groupVisits, initials, label, monthName, pkr, shortPkr, timeLeft, toInput } from './format';
 
 describe('format', () => {
   it('shows prices in lakh and crore', () => {
@@ -9,6 +9,11 @@ describe('format', () => {
     expect(pkr(8_500_000)).toBe('Rs 85 lakh');
     expect(pkr(50_000)).toBe('Rs 50,000');
     expect(pkr(null)).toBe('Price on request');
+    expect([shortPkr(25_000_000), shortPkr(8_500_000), shortPkr(null)]).toEqual(['2.5 Cr', '85 Lac', 'Ask']);
+  });
+  it('shortens names and months', () => {
+    expect([initials('Ali Raza'), initials('محمد عثمان'), initials(' ')]).toEqual(['AR', 'م', '?']);
+    expect(monthName('2027-01')).toBe('Jan');
   });
   it('counts down holds', () => {
     const at = (minutes: number) => new Date(minutes * 60_000).toISOString();

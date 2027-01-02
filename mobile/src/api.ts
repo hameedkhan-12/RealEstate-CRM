@@ -90,6 +90,7 @@ export type Home = {
     reservationId: string; unitName: string; buyerName: string; buyerPhone: string; agentName: string;
     amount: number; since: string;
   }[];
+  dueByMonth?: { month: string; amount: number }[]; // missing in a copy saved by an older version
   month: { bookings: number; value: number };
   openLeads: number;
   units: Partial<Record<Unit['status'], number>> | null;

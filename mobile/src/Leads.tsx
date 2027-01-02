@@ -1,10 +1,12 @@
+import { CalendarPlus, Clock, Columns3, List, PencilLine, PhoneCall, Plus, SearchX, UserPlus } from 'lucide-react';
 import { useCallback, useState, type FormEvent } from 'react';
 
 import { api, type Lead, type LeadChange, type Me } from './api';
 import { label, pkr, toInput, when } from './format';
-import { Badge, ContactButtons, newId, Problem, Rupees, Sheet, useAction, useLive } from './ui';
+import { Avatar, Badge, Card, Cards, ContactButtons, Empty, Loading, newId, Problem, QuickContact, Rupees, Sheet, Switch, useAction, useLive } from './ui';
 import { ProjectPicker, ScheduleVisit } from './Visits';
 
+// BOOKED and LOST come last: the lists show open leads only.
 const STAGES = ['NEW_LEAD', 'CONTACTED', 'QUALIFIED', 'SITE_VISIT_SCHEDULED', 'SITE_VISIT_DONE', 'NEGOTIATION', 'BOOKED', 'LOST'];
 const LOST = ['BUDGET', 'LOCATION', 'BOUGHT_ELSEWHERE', 'NOT_RESPONDING', 'NOT_INTERESTED', 'INVALID_NUMBER', 'OTHER'];
 const SOURCES = ['WALK_IN', 'REFERRAL', 'WHATSAPP', 'DEALER', 'PORTAL', 'WEBSITE', 'INSTAGRAM', 'META_ADS', 'OTHER'];
@@ -20,7 +22,8 @@ export const Leads = ({ me, openId: first }: { me: Me; openId: string | undefine
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('');
   const [owner, setOwner] = useState('');
-  if (!leads) return error ? <Problem text={error} /> : <p className="empty">Loading leads…</p>;
+  const [view, setView] = useState<'board' | 'list'>(() => (matchMedia('(min-width: 960px)').matches ? 'board' : 'list'));
+  if (!leads) return error ? <Problem text={error} /> : <Loading text="Loading leads…" />;
   const open = leads.find((l) => l.id === openId);
   const manager = me.role === 'MANAGER';
   const owners = [...new Map(leads.map((l) => [l.owner?.id ?? 'none', l.owner?.name ?? 'Unassigned']))];
@@ -37,13 +40,16 @@ export const Leads = ({ me, openId: first }: { me: Me; openId: string | undefine
   return (
     <>
       <Problem text={error} />
-      <button className="wide" onClick={() => setAdding(true)}>Add a lead</button>
+      <div className="bar-top">
+        <Switch name="View" value={view} onChange={setView} options={{ list: <><List />List</>, board: <><Columns3 />Pipeline</> }} />
+        <button onClick={() => setAdding(true)}><Plus />Add a lead</button>
+      </div>
       {leads.length > 0 && (
         <div className="filters">
           <input type="search" placeholder="Search name or phone" aria-label="Search leads" value={search} onChange={(e) => setSearch(e.target.value)} />
           <select className={manager ? '' : 'full'} aria-label="Stage" value={stage} onChange={(e) => setStage(e.target.value)}>
             <option value="">All stages</option>
-            {STAGES.slice(0, -2).map((s) => <option key={s} value={s}>{label(s)}</option>)}
+            {OPEN_STAGES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>
           {manager && (
             <select aria-label="Agent" value={owner} onChange={(e) => setOwner(e.target.value)}>
@@ -53,26 +59,11 @@ export const Leads = ({ me, openId: first }: { me: Me; openId: string | undefine
           )}
         </div>
       )}
-      {leads.length > 0 && shown.length === 0 && <p className="empty">No leads match these filters.</p>}
-      {leads.length === 0 && <p className="empty">No open leads. Add one, or wait for one to be assigned to you.</p>}
-      <ul className="cards">
-        {shown.map((l) => (
-          <li key={l.id}>
-            <button className="card" onClick={() => setOpenId(l.id)}>
-              <span className="row">
-                <strong>{l.name || 'Unnamed lead'}</strong>
-                {l.temperature && <Badge kind={l.temperature}>{label(l.temperature)}</Badge>}
-              </span>
-              <span className="muted">{label(l.stage)}{manager && ` · ${l.owner?.name ?? 'Unassigned'}`}</span>
-              {l.nextFollowUpAt && (
-                <span className={new Date(l.nextFollowUpAt) < new Date() ? 'late' : 'muted'}>
-                  Follow up {when(l.nextFollowUpAt)}
-                </span>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {leads.length > 0 && shown.length === 0 && <Empty icon={<SearchX />}>No leads match these filters.</Empty>}
+      {leads.length === 0 && <Empty icon={<UserPlus />}>No open leads. Add one, or wait for one to be assigned to you.</Empty>}
+      {view === 'list'
+        ? <Cards>{shown.map((l, i) => <Card key={l.id} index={i} className="lead"><LeadCard l={l} manager={manager} onOpen={setOpenId} /></Card>)}</Cards>
+        : shown.length > 0 && <Board leads={shown} manager={manager} onOpen={setOpenId} onMoved={refresh} />}
       {adding && (
         <AddLead
           onClose={() => setAdding(false)}
@@ -80,6 +71,83 @@ export const Leads = ({ me, openId: first }: { me: Me; openId: string | undefine
         />
       )}
       {open && <LeadSheet key={open.id} lead={open} me={me} onClose={() => setOpenId(null)} onSaved={refresh} />}
+    </>
+  );
+};
+
+const OPEN_STAGES = STAGES.slice(0, -2);
+
+// How far along a lead is.
+const Steps = ({ stage }: { stage: string }) => {
+  const at = OPEN_STAGES.indexOf(stage);
+  return (
+    <span className="steps" role="img" aria-label={`Stage: ${label(stage)}`}>
+      {OPEN_STAGES.map((s, i) => <i key={s} className={i <= at ? 'done' : ''} />)}
+    </span>
+  );
+};
+
+type LeadCardProps = { l: Lead; manager: boolean; onOpen: (id: string) => void; board?: boolean };
+const LeadCard = ({ l, manager, onOpen, board = false }: LeadCardProps) => (
+  <>
+    <Avatar name={l.name} />
+    <span>
+      <button className="open" onClick={() => onOpen(l.id)}>{l.name || 'Unnamed lead'}</button>
+      <span className="muted">
+        {[!board && label(l.stage), l.budget && pkr(l.budget), manager && (l.owner?.name ?? 'Unassigned')].filter(Boolean).join(' · ')}
+      </span>
+      {!board && <Steps stage={l.stage} />}
+      {l.nextFollowUpAt && (
+        <span className={`due ${new Date(l.nextFollowUpAt) < new Date() ? 'late' : 'muted'}`}><Clock /><span className="hidden">Follow up</span>{when(l.nextFollowUpAt)}</span>
+      )}
+    </span>
+    <span className="end">
+      {l.temperature && <Badge kind={l.temperature}>{label(l.temperature)}</Badge>}
+      <QuickContact name={l.name} phone={l.person?.phone} />
+    </span>
+  </>
+);
+
+type BoardProps = { leads: Lead[]; manager: boolean; onOpen: (id: string) => void; onMoved: () => Promise<void> };
+// One column per stage. With a mouse, a lead can be dragged to another stage;
+// on a phone the stage is changed in "Edit lead".
+const Board = ({ leads, manager, onOpen, onMoved }: BoardProps) => {
+  const { busy, error, run } = useAction();
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const drop = (stage: string) => {
+    const lead = leads.find((l) => l.id === dragged);
+    setOver(null);
+    setDragged(null);
+    if (lead && lead.stage !== stage) void run(() => api.updateLead(lead.id, { stage }).finally(onMoved));
+  };
+  return (
+    <>
+      <Problem text={error} />
+      <div className="board" aria-busy={busy}>
+        {OPEN_STAGES.map((stage) => {
+          const here = leads.filter((l) => l.stage === stage);
+          const worth = here.reduce((n, l) => n + (l.budget ?? 0), 0);
+          return (
+            <section key={stage} className={over === stage ? 'over' : ''}
+              onDragOver={(e) => { if (dragged) { e.preventDefault(); setOver(stage); } }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
+              onDrop={(e) => { e.preventDefault(); drop(stage); }}>
+              <h2>{label(stage)} <span className="muted">{here.length}</span></h2>
+              {worth > 0 && <p className="muted">{pkr(worth)} in budgets</p>}
+              <ul className="cards">
+                {here.map((l) => (
+                  <li key={l.id} className={`card lead ${dragged === l.id ? 'dragged' : ''}`} draggable={!busy}
+                    onDragStart={(e) => { e.dataTransfer.setData('text/plain', l.name); setDragged(l.id); }}
+                    onDragEnd={() => { setDragged(null); setOver(null); }}>
+                    <LeadCard board l={l} manager={manager} onOpen={onOpen} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 };
@@ -141,6 +209,7 @@ const LeadSheet = ({ lead, me, onClose, onSaved }: LeadSheetProps) => {
 
   return (
     <Sheet title={lead.name || 'Unnamed lead'} onClose={onClose}>
+      <Steps stage={lead.stage} />
       <p className="muted">
         {facts}
         {me.role === 'MANAGER' && <><br />Agent: {lead.owner?.name ?? 'Unassigned'}</>}
@@ -149,10 +218,10 @@ const LeadSheet = ({ lead, me, onClose, onSaved }: LeadSheetProps) => {
       <ContactButtons phone={lead.person?.phone} />
       {part === null && (
         <>
-          <button onClick={() => setPart('log')}>Log a call or note</button>
+          <button onClick={() => setPart('log')}><PhoneCall />Log a call or note</button>
           <p className="row">
-            <button className="secondary" onClick={() => setPart('visit')}>Schedule a visit</button>
-            <button className="secondary" onClick={() => setPart('details')}>Edit lead</button>
+            <button className="secondary" onClick={() => setPart('visit')}><CalendarPlus />Schedule a visit</button>
+            <button className="secondary" onClick={() => setPart('details')}><PencilLine />Edit lead</button>
           </p>
         </>
       )}
@@ -165,7 +234,7 @@ const LeadSheet = ({ lead, me, onClose, onSaved }: LeadSheetProps) => {
       <Problem text={error} />
       {!notes && !error && <p className="muted">Loading…</p>}
       {notes?.length === 0 && <p className="muted">No calls or notes yet.</p>}
-      <ul className="lines">
+      <ul className="lines timeline">
         {notes?.map((n) => (
           <li key={n.id}>
             <span className="row"><strong>{n.title || 'Note'}</strong><span className="muted">{when(n.createdAt)}</span></span>

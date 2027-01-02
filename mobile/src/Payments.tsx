@@ -3,7 +3,7 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { api, type Me, type Reservation, type Statement } from './api';
 import { exactPkr, label, onDate, todayInput } from './format';
 import { makePlan } from './plan';
-import { Badge, newId, Problem, Rupees, Sheet, useAction, useLive } from './ui';
+import { Badge, Bar, Loading, newId, Problem, Rupees, Sheet, useAction, useLive } from './ui';
 
 const METHODS = ['BANK_TRANSFER', 'CASH', 'CHEQUE', 'PAY_ORDER', 'ONLINE'];
 
@@ -17,9 +17,13 @@ export const PaymentsSheet = ({ booking, me, onClose }: { booking: Reservation; 
     <Sheet title={`${booking.unitName}: payments`} onClose={onClose}>
       <p className="muted">{booking.buyerName}</p>
       <Problem text={error} />
-      {!data && !error && <p className="empty">Loading payments…</p>}
+      {!data && !error && <Loading text="Loading payments…" />}
       {data && (
         <>
+          <div className="headline">
+            <p className="figure">{Math.floor((data.received / data.total) * 100)}% paid</p>
+            <Bar part={data.received / data.total} />
+          </div>
           <dl className="sums">
             <div><dt>Total price</dt><dd>{exactPkr(data.total)}</dd></div>
             <div><dt>Received, with token {exactPkr(data.token)}</dt><dd>{exactPkr(data.received)}</dd></div>
@@ -39,9 +43,9 @@ export const PaymentsSheet = ({ booking, me, onClose }: { booking: Reservation; 
 
           <h3>Payment plan</h3>
           {data.installments.length === 0 && <p className="muted">No plan yet.{!canEdit && ' A manager makes it once the booking is confirmed.'}</p>}
-          <ul className="lines">
+          <ul className="lines timeline">
             {data.installments.map((i) => (
-              <li key={i.seq}>
+              <li key={i.seq} className={i.status.toLowerCase()}>
                 <span className="row"><strong>{i.label}</strong><Badge kind={i.status}>{label(i.status)}</Badge></span>
                 <span className="row muted"><span>{onDate(i.dueOn)}</span><span>{exactPkr(i.amount)}</span></span>
                 {i.paid > 0 && i.paid < i.amount && <span className="muted">{exactPkr(i.paid)} received so far</span>}

@@ -1,9 +1,10 @@
+import { FileCheck2, Hourglass, Wallet } from 'lucide-react';
 import { useState } from 'react';
 
 import { api, type Me, type Reservation } from './api';
 import { exactPkr, timeLeft } from './format';
 import { PaymentsSheet } from './Payments';
-import { Badge, Problem, useAction, useLive } from './ui';
+import { Badge, Bar, Card, Cards, Empty, Loading, Problem, QuickContact, Switch, useAction, useLive } from './ui';
 
 const NAMES: Record<Reservation['status'], string> = {
   HELD: 'On hold',
@@ -18,7 +19,7 @@ export const Bookings = ({ me, openId }: { me: Me; openId: string | undefined })
   const { data, error, refresh } = useLive(api.reservations);
   const [paymentsId, setPaymentsId] = useState<string | null>(null);
   const [show, setShow] = useState<'active' | 'ended'>('active');
-  if (!data) return error ? <Problem text={error} /> : <p className="empty">Loading bookings…</p>;
+  if (!data) return error ? <Problem text={error} /> : <Loading text="Loading bookings…" />;
   const ended = (r: Reservation) => ['RELEASED', 'EXPIRED', 'CANCELLED'].includes(r.status);
   // The one opened from Home comes first.
   const shown = data.filter((r) => ended(r) === (show === 'ended'))
@@ -27,37 +28,39 @@ export const Bookings = ({ me, openId }: { me: Me; openId: string | undefined })
   return (
     <>
       <Problem text={error} />
-      <select className="wide" aria-label="Show" value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
-        <option value="active">Holds and bookings</option>
-        <option value="ended">Released, expired and cancelled</option>
-      </select>
+      <div className="bar-top">
+        <Switch name="Show" value={show} onChange={setShow} options={{ active: 'Holds and bookings', ended: 'Ended' }} />
+      </div>
       {shown.length === 0 && (
-        <p className="empty">{show === 'ended' ? 'Nothing here yet.' : 'No holds or bookings yet. Hold a unit from the Units tab.'}</p>
+        <Empty icon={<FileCheck2 />}>{show === 'ended' ? 'Nothing released, expired or cancelled.' : 'No holds or bookings yet. Hold a unit from the Units tab.'}</Empty>
       )}
-      <ul className="cards">
-        {shown.map((r) => <Item key={r.id} r={r} me={me} onChanged={refresh} onPayments={() => setPaymentsId(r.id)} />)}
-      </ul>
+      <Cards>
+        {shown.map((r, i) => <Item key={r.id} index={i} r={r} me={me} onChanged={refresh} onPayments={() => setPaymentsId(r.id)} />)}
+      </Cards>
       {paying && <PaymentsSheet key={paying.id} booking={paying} me={me} onClose={() => setPaymentsId(null)} />}
     </>
   );
 };
 
-type ItemProps = { r: Reservation; me: Me; onChanged: () => Promise<void>; onPayments: () => void };
+type ItemProps = { index: number; r: Reservation; me: Me; onChanged: () => Promise<void>; onPayments: () => void };
 
-const Item = ({ r, me, onChanged, onPayments }: ItemProps) => {
+const STEPS = ['HELD', 'PENDING', 'CONFIRMED'];
+
+const Item = ({ r, index, me, onChanged, onPayments }: ItemProps) => {
   const { busy, error, run } = useAction();
   const [reason, setReason] = useState<string | null>(null);
   const act = (action: () => Promise<unknown>) => run(() => action().finally(onChanged));
   const manager = me.role === 'MANAGER';
 
   return (
-    <li className="card">
-      <span className="row"><strong>{r.unitName}</strong><Badge kind={r.status}>{NAMES[r.status]}</Badge></span>
+    <Card index={index} className="booking">
+      <span className="row"><h2>{r.unitName}</h2><Badge kind={r.status}>{NAMES[r.status]}</Badge></span>
+      {STEPS.includes(r.status) && <span className="steps" aria-hidden>{STEPS.map((s, i) => <i key={s} className={i <= STEPS.indexOf(r.status) ? 'done' : ''} />)}</span>}
       {manager && <span className="muted">Agent: {r.agentName}</span>}
-      {r.status === 'HELD' && <span>{timeLeft(r.holdExpiresAt)}</span>}
-      {r.buyerName && <span>{r.buyerName} · <a href={`tel:${r.buyerPhone}`}>{r.buyerPhone}</a></span>}
+      {r.status === 'HELD' && <span className="due"><Hourglass />{timeLeft(r.holdExpiresAt)}</span>}
+      {r.buyerName && <span className="row"><span><strong>{r.buyerName}</strong><span className="muted">{r.buyerPhone}</span></span><QuickContact name={r.buyerName} phone={r.buyerPhone} /></span>}
       {r.tokenAmount !== null && r.totalPrice !== null && (
-        <span className="muted">Token {exactPkr(r.tokenAmount)} of {exactPkr(r.totalPrice)}</span>
+        <span className="money"><strong>{exactPkr(r.totalPrice)}</strong><Bar part={r.tokenAmount / r.totalPrice} /><span className="muted">Token {exactPkr(r.tokenAmount)}</span></span>
       )}
       {r.cancelReason && <span className="muted">Reason: {r.cancelReason}</span>}
       {r.syncing && <span className="muted">Saved. Updating the CRM…</span>}
@@ -68,7 +71,7 @@ const Item = ({ r, me, onChanged, onPayments }: ItemProps) => {
       {manager && r.status === 'PENDING' && (
         <button disabled={busy} onClick={() => act(() => api.confirm(r.id))}>Confirm booking</button>
       )}
-      {r.status === 'CONFIRMED' && <button onClick={onPayments}>Payments</button>}
+      {r.status === 'CONFIRMED' && <button onClick={onPayments}><Wallet />Payments</button>}
       {manager && (r.status === 'PENDING' || r.status === 'CONFIRMED') && (
         reason === null ? (
           <button className="secondary" onClick={() => setReason('')}>Cancel booking…</button>
@@ -82,6 +85,6 @@ const Item = ({ r, me, onChanged, onPayments }: ItemProps) => {
           </form>
         )
       )}
-    </li>
+    </Card>
   );
 };
